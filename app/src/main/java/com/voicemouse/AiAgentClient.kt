@@ -21,7 +21,11 @@ data class AgentAction(
 
 object AiAgentClient {
 
-    private const val MODEL = "gemini-3.8-flash"
+    private val MODELS = listOf(
+        "gemini-3.5-flash-lite",
+        "gemini-3.1-flash-lite",
+        "gemini-3.8-flash"
+    )
 
     private val client = OkHttpClient.Builder()
         .connectTimeout(15, TimeUnit.SECONDS)
@@ -37,8 +41,6 @@ object AiAgentClient {
         cursorY: Int,
         screenElements: String
     ): AgentAction = withContext(Dispatchers.IO) {
-        val url = "https://generativelanguage.googleapis.com/v1beta/models/$MODEL:generateContent?key=$apiKey"
-
         val prompt = """
 You control an Android phone mouse cursor.
 Screen size: ${screenWidth}x${screenHeight}
@@ -64,32 +66,50 @@ Return ONLY valid JSON:
             })
         }
 
-        val body = payload.toString().toRequestBody("application/json; charset=utf-8".toMediaType())
-        val request = Request.Builder().url(url).post(body).build()
+        val jsonMedia = "application/json; charset=utf-8".toMediaType()
+        var lastError = "No model responded"
 
-        client.newCall(request).execute().use { response ->
-            val raw = response.body?.string() ?: ""
-            if (!response.isSuccessful) {
-                return@withContext AgentAction("none", reason = "HTTP ${response.code}")
+        for (model in MODELS) {
+            try {
+                val url = "https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent?key=$apiKey"
+                val body = payload.toString().toRequestBody(jsonMedia)
+                val request = Request.Builder().url(url).post(body).build()
+
+                client.newCall(request).execute().use { response ->
+                    val raw = response.body?.string() ?: ""
+                    if (!response.isSuccessful) {
+                        lastError = "$model HTTP ${response.code}"
+                        if (response.code == 503 || response.code == 429 || response.code == 404) {
+                            return@use
+                        }
+                        return@withContext AgentAction("none", reason = lastError)
+                    }
+
+                    val root = JSONObject(raw)
+                    val text = root
+                        .getJSONArray("candidates")
+                        .getJSONObject(0)
+                        .getJSONObject("content")
+                        .getJSONArray("parts")
+                        .getJSONObject(0)
+                        .getString("text")
+
+                    val result = JSONObject(text)
+                    val why = result.optString("reason", "")
+                    return@withContext AgentAction(
+                        action = result.optString("action", "none"),
+                        x = result.optDouble("x", 0.0).toFloat(),
+                        y = result.optDouble("y", 0.0).toFloat(),
+                        x2 = result.optDouble("x2", 0.0).toFloat(),
+                        y2 = result.optDouble("y2", 0.0).toFloat(),
+                        reason = "[$model] $why"
+                    )
+                }
+            } catch (e: Exception) {
+                lastError = "$model error: ${e.message}"
             }
-            val root = JSONObject(raw)
-            val text = root
-                .getJSONArray("candidates")
-                .getJSONObject(0)
-                .getJSONObject("content")
-                .getJSONArray("parts")
-                .getJSONObject(0)
-                .getString("text")
-
-            val result = JSONObject(text)
-            AgentAction(
-                action = result.optString("action", "none"),
-                x = result.optDouble("x", 0.0).toFloat(),
-                y = result.optDouble("y", 0.0).toFloat(),
-                x2 = result.optDouble("x2", 0.0).toFloat(),
-                y2 = result.optDouble("y2", 0.0).toFloat(),
-                reason = result.optString("reason", "")
-            )
         }
+
+        AgentAction("none", reason = lastError)
     }
 }
