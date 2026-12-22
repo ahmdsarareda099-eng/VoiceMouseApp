@@ -21,7 +21,7 @@ data class AgentAction(
 
 object AiAgentClient {
 
-    private const val MODEL = "gemini-2.5-flash"
+    private const val MODEL = "gemini-3.8-flash"
 
     private val client = OkHttpClient.Builder()
         .connectTimeout(15, TimeUnit.SECONDS)
