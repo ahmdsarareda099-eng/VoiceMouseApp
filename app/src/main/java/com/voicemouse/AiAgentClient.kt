@@ -9,6 +9,9 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
 import org.json.JSONObject
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import java.util.concurrent.TimeUnit
 
 data class AgentAction(
@@ -53,6 +56,7 @@ object AiAgentClient {
         history: String = "none",
         installedApps: String = ""
     ): AgentAction = withContext(Dispatchers.IO) {
+        val nowStr = SimpleDateFormat("yyyy-MM-dd HH:mm (EEEE)", Locale.ENGLISH).format(Date())
         val prompt = """
 You are a reliable autonomous Android agent executing complex multi-step user goals one step at a time.
 
@@ -60,6 +64,7 @@ User goal (Arabic or English): "$command"
 Step: $stepNumber / $maxSteps
 Screen size: ${screenWidth}x${screenHeight}
 Current cursor: ($cursorX,$cursorY)
+Current local time: $nowStr
 Current app package: $currentPackage
 Previous steps:
 $history
@@ -77,6 +82,8 @@ Strict planning rules:
 4. For typing into a search bar or input field, use action "type" with the field coordinates (x,y) and exact "text" (preserve Arabic/English exactly as the user wants). Follow with "submit" if needed to trigger search/send.
 5. Do NOT mark "done" until the screen elements confirm the user's goal is actually complete.
 6. Never guess risky irreversible actions (sending money, deleting files, publishing). If unsure, explain in "reason" and return "done".
+7. Arabic-Indic digits match Western digits: 0=\u0660, 1=\u0661, 2=\u0662, 3=\u0663, 4=\u0664, 5=\u0665, 6=\u0666, 7=\u0667, 8=\u0668, 9=\u0669. Map math words (darb/multiply -> x/*, taqsim/divide -> /, zaid/plus -> +, naqis/minus -> -, yusawi/equals -> =) to the exact visible button.
+8. For alarms or timers with relative time (e.g., "after 2 minutes"), ALWAYS compute the exact target hour and minute from "Current local time" above and set it precisely.
 
 Allowed actions (return ONLY one JSON object, no markdown):
 {"action":"open_app","appName":"exact app name","reason":"short reason"}
