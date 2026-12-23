@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="Theme.VoiceMouse" parent="Theme.Material3.Dark.NoActionBar">
-        <item name="colorPrimary">#3186FF</item>
-        <item name="colorOnPrimary">#FFFFFF</item>
-        <item name="android:windowBackground">#0B1221</item>
-        <item name="android:statusBarColor">#0B1221</item>
-        <item name="android:navigationBarColor">#0B1221</item>
+        <item name="android:statusBarColor">#070B14</item>
+        <item name="android:navigationBarColor">#070B14</item>
+        <item name="android:windowBackground">#070B14</item>
+        <item name="colorPrimary">#3B82F6</item>
+        <item name="colorSecondary">#0EA5E9</item>
     </style>
 </resources>
