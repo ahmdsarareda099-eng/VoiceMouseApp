@@ -59,6 +59,7 @@ class MouseOverlayService : Service() {
         private const val STATE_IDLE = 0
         private const val STATE_LISTENING = 1
         private const val STATE_RUNNING = 2
+        private const val STATE_WAKE_STANDBY = 3
 
         private const val CHANNEL_ID = "voicemouse_service"
         private const val NOTIFICATION_ID = 1001
@@ -81,11 +82,18 @@ class MouseOverlayService : Service() {
             statusView.visibility = View.GONE
         }
     }
+    private val restartWakeRunnable = Runnable {
+        if (alwaysListenEnabled && !isRunningAgent() && !awaitingCommandAfterWake) {
+            startWakeWordLoop()
+        }
+    }
 
     private var speechRecognizer: SpeechRecognizer? = null
     private val serviceScope = CoroutineScope(Dispatchers.Main + SupervisorJob())
     private var agentJob: Job? = null
     private var micState = STATE_IDLE
+    private var alwaysListenEnabled = false
+    private var awaitingCommandAfterWake = false
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -158,13 +166,42 @@ class MouseOverlayService : Service() {
             PixelFormat.TRANSLUCENT
         ).apply {
             gravity = Gravity.TOP or Gravity.START
-            x = dm.widthPixels - micSize - 24
+            x = dm.widthPixels - micSize - 16
             y = (dm.heightPixels * 0.55f).toInt()
         }
-        setupMicTouch()
+        setupMicTouch(micSize)
         windowManager.addView(micView, micParams)
-        showStatus("VoiceMouse v0.5.0 Ready", 2200L)
+
+        val prefs = getSharedPreferences("voicemouse", MODE_PRIVATE)
+        alwaysListenEnabled = prefs.getBoolean("always_listen", false)
+        if (alwaysListenEnabled) {
+            showStatus("Always Listen ON: Ya Mouse", 2400L)
+            scheduleWakeRestart(400L)
+        } else {
+            setMicState(STATE_IDLE)
+            showStatus("VoiceMouse v0.5.0 Ready", 2200L)
+        }
     }
+
+    fun updateAlwaysListen(enabled: Boolean) {
+        alwaysListenEnabled = enabled
+        mainHandler.removeCallbacks(restartWakeRunnable)
+        awaitingCommandAfterWake = false
+        if (enabled) {
+            showStatus("Always Listen ON: Ya Mouse", 2200L)
+            if (!isRunningAgent()) {
+                scheduleWakeRestart(300L)
+            }
+        } else {
+            destroyRecognizer()
+            if (!isRunningAgent()) {
+                setMicState(STATE_IDLE)
+            }
+            showStatus("Always Listen OFF", 1800L)
+        }
+    }
+
+    private fun isRunningAgent(): Boolean = agentJob?.isActive == true
 
     private fun startAsForeground() {
         val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
@@ -198,7 +235,9 @@ class MouseOverlayService : Service() {
             .build()
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+            val fgsTypes = ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE or
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
+            startForeground(NOTIFICATION_ID, notification, fgsTypes)
         } else {
             startForeground(NOTIFICATION_ID, notification)
         }
@@ -215,7 +254,7 @@ class MouseOverlayService : Service() {
         }
     }
 
-    private fun setupMicTouch() {
+    private fun setupMicTouch(micSize: Int) {
         var initX = 0
         var initY = 0
         var touchX = 0f
@@ -230,6 +269,7 @@ class MouseOverlayService : Service() {
                     touchX = event.rawX
                     touchY = event.rawY
                     moved = false
+                    micView.alpha = 1f
                     true
                 }
                 MotionEvent.ACTION_MOVE -> {
@@ -246,7 +286,9 @@ class MouseOverlayService : Service() {
                     true
                 }
                 MotionEvent.ACTION_UP -> {
-                    if (!moved) {
+                    if (moved) {
+                        snapMicToEdge(micSize)
+                    } else {
                         onMicTap()
                     }
                     true
@@ -256,10 +298,47 @@ class MouseOverlayService : Service() {
         }
     }
 
+    private fun snapMicToEdge(micSize: Int) {
+        val w = resources.displayMetrics.widthPixels
+        val margin = 16
+        val targetX = if (micParams.x + micSize / 2 < w / 2) margin else w - micSize - margin
+        val startX = micParams.x
+        ValueAnimator.ofInt(startX, targetX).apply {
+            duration = 180L
+            addUpdateListener { anim ->
+                micParams.x = anim.animatedValue as Int
+                if (micView.isAttachedToWindow) {
+                    windowManager.updateViewLayout(micView, micParams)
+                }
+            }
+            start()
+        }
+    }
+
     private fun setMicState(state: Int) {
         micState = state
         micView.state = state
+        micView.alpha = when (state) {
+            STATE_IDLE -> 0.65f
+            STATE_WAKE_STANDBY -> 0.80f
+            else -> 1.0f
+        }
         micView.invalidate()
+    }
+
+    private fun destroyRecognizer() {
+        try {
+            speechRecognizer?.destroy()
+        } catch (_: Exception) {
+        }
+        speechRecognizer = null
+    }
+
+    private fun scheduleWakeRestart(delayMs: Long = 500L) {
+        mainHandler.removeCallbacks(restartWakeRunnable)
+        if (alwaysListenEnabled && !isRunningAgent() && !awaitingCommandAfterWake) {
+            mainHandler.postDelayed(restartWakeRunnable, delayMs)
+        }
     }
 
     private fun onMicTap() {
@@ -269,14 +348,170 @@ class MouseOverlayService : Service() {
                 agentJob = null
                 setMicState(STATE_IDLE)
                 showStatus("Stopped", 1800L)
+                if (alwaysListenEnabled) scheduleWakeRestart(800L)
             }
             STATE_LISTENING -> {
-                speechRecognizer?.stopListening()
+                awaitingCommandAfterWake = false
+                destroyRecognizer()
                 setMicState(STATE_IDLE)
                 showStatus("Cancelled", 1200L)
+                if (alwaysListenEnabled) scheduleWakeRestart(800L)
             }
-            else -> startVoiceListening()
+            else -> {
+                mainHandler.removeCallbacks(restartWakeRunnable)
+                startCommandListening()
+            }
         }
+    }
+
+    private fun extractAfterWakeWord(raw: String): Pair<Boolean, String> {
+        val text = raw.trim()
+        val lower = text.lowercase()
+        val wakePhrases = listOf(
+            "\u064a\u0627 \u0645\u0627\u0648\u0633",
+            "\u064a\u0627\u0645\u0627\u0648\u0633",
+            "\u064a\u0627 \u0645\u0648\u0633",
+            "\u064a\u0627 \u0645\u0627\u0648\u0632",
+            "ya mouse",
+            "hey mouse"
+        )
+        for (phrase in wakePhrases) {
+            val idx = lower.indexOf(phrase)
+            if (idx >= 0) {
+                val remainder = text.substring(idx + phrase.length).trim()
+                return true to remainder
+            }
+        }
+        return false to ""
+    }
+
+    private fun startWakeWordLoop() {
+        if (!alwaysListenEnabled || isRunningAgent() || awaitingCommandAfterWake) return
+        val apiKey = getSharedPreferences("voicemouse", MODE_PRIVATE).getString("api_key", "") ?: ""
+        if (apiKey.isBlank() || VoiceAccessibilityService.instance == null) {
+            scheduleWakeRestart(2500L)
+            return
+        }
+
+        destroyRecognizer()
+        setMicState(STATE_WAKE_STANDBY)
+        speechRecognizer = SpeechRecognizer.createSpeechRecognizer(this).apply {
+            setRecognitionListener(object : RecognitionListener {
+                override fun onReadyForSpeech(params: Bundle?) {}
+                override fun onBeginningOfSpeech() {}
+                override fun onRmsChanged(rmsdB: Float) {}
+                override fun onBufferReceived(buffer: ByteArray?) {}
+                override fun onEndOfSpeech() {}
+                override fun onError(error: Int) {
+                    if (alwaysListenEnabled && !isRunningAgent() && !awaitingCommandAfterWake) {
+                        scheduleWakeRestart(if (error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY) 1200L else 550L)
+                    }
+                }
+                override fun onResults(results: Bundle?) {
+                    val matches = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION) ?: emptyList()
+                    for (m in matches) {
+                        val (matched, cmd) = extractAfterWakeWord(m)
+                        if (matched) {
+                            if (cmd.isNotBlank()) {
+                                handleCommand(apiKey, cmd)
+                            } else {
+                                awaitingCommandAfterWake = true
+                                showStatus("Yes? Listening...")
+                                mainHandler.postDelayed({ startCommandListening() }, 180L)
+                            }
+                            return
+                        }
+                    }
+                    scheduleWakeRestart(400L)
+                }
+                override fun onPartialResults(partialResults: Bundle?) {}
+                override fun onEvent(eventType: Int, params: Bundle?) {}
+            })
+        }
+
+        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE, "ar-SA")
+            putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, 1500L)
+        }
+        try {
+            speechRecognizer?.startListening(intent)
+        } catch (_: Exception) {
+            scheduleWakeRestart(1200L)
+        }
+    }
+
+    private fun startCommandListening() {
+        val apiKey = getSharedPreferences("voicemouse", MODE_PRIVATE).getString("api_key", "") ?: ""
+        if (apiKey.isBlank()) {
+            showStatus("Save API key first", 2500L)
+            awaitingCommandAfterWake = false
+            return
+        }
+        if (VoiceAccessibilityService.instance == null) {
+            showStatus("Enable Accessibility first", 2500L)
+            awaitingCommandAfterWake = false
+            return
+        }
+
+        destroyRecognizer()
+        speechRecognizer = SpeechRecognizer.createSpeechRecognizer(this).apply {
+            setRecognitionListener(object : RecognitionListener {
+                override fun onReadyForSpeech(params: Bundle?) {
+                    setMicState(STATE_LISTENING)
+                    showStatus("Listening...")
+                }
+                override fun onBeginningOfSpeech() {}
+                override fun onRmsChanged(rmsdB: Float) {}
+                override fun onBufferReceived(buffer: ByteArray?) {}
+                override fun onEndOfSpeech() {
+                    if (micState == STATE_LISTENING) setMicState(STATE_IDLE)
+                }
+                override fun onError(error: Int) {
+                    awaitingCommandAfterWake = false
+                    setMicState(STATE_IDLE)
+                    showStatus("Speech error ($error)", 2000L)
+                    if (alwaysListenEnabled) scheduleWakeRestart(800L)
+                }
+                override fun onResults(results: Bundle?) {
+                    awaitingCommandAfterWake = false
+                    val command = results
+                        ?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
+                        ?.firstOrNull()
+                    if (command.isNullOrBlank()) {
+                        setMicState(STATE_IDLE)
+                        showStatus("No speech detected", 1600L)
+                        if (alwaysListenEnabled) scheduleWakeRestart(700L)
+                        return
+                    }
+                    handleCommand(apiKey, command)
+                }
+                override fun onPartialResults(partialResults: Bundle?) {}
+                override fun onEvent(eventType: Int, params: Bundle?) {}
+            })
+        }
+
+        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE, "ar-SA")
+        }
+        try {
+            speechRecognizer?.startListening(intent)
+        } catch (_: Exception) {
+            awaitingCommandAfterWake = false
+            setMicState(STATE_IDLE)
+            if (alwaysListenEnabled) scheduleWakeRestart(1000L)
+        }
+    }
+
+    private fun handleCommand(apiKey: String, command: String) {
+        val a11y = VoiceAccessibilityService.instance
+        if (a11y != null && tryFastPath(command, a11y)) {
+            setMicState(STATE_IDLE)
+            if (alwaysListenEnabled) scheduleWakeRestart(900L)
+            return
+        }
+        runAgentLoop(apiKey, command)
     }
 
     private fun tryFastPath(command: String, a11y: VoiceAccessibilityService): Boolean {
@@ -287,8 +522,11 @@ class MouseOverlayService : Service() {
         val homeWords = listOf("home", "\u0627\u0644\u0631\u0626\u064a\u0633\u064a\u0629", "\u0627\u0644\u0631\u0626\u064a\u0633\u064a\u0647")
         val downWords = listOf("scroll down", "\u0627\u0646\u0632\u0644", "\u0644\u0644\u0623\u0633\u0641\u0644", "\u0644\u0644\u0627\u0633\u0641\u0644")
         val upWords = listOf("scroll up", "\u0627\u0637\u0644\u0639", "\u0644\u0644\u0623\u0639\u0644\u0649", "\u0644\u0644\u0627\u0639\u0644\u0649")
+        val notifWords = listOf("notifications", "\u0627\u0644\u0625\u0634\u0639\u0627\u0631\u0627\u062a", "\u0627\u0644\u0627\u0634\u0639\u0627\u0631\u0627\u062a")
+        val recentWords = listOf("recents", "\u0627\u0644\u0623\u062e\u064a\u0631\u0629", "\u0627\u0644\u0627\u062e\u064a\u0631\u0647")
+        val shotWords = listOf("screenshot", "\u0644\u0642\u0637\u0629 \u0634\u0627\u0634\u0629", "\u0635\u0648\u0631 \u0627\u0644\u0634\u0627\u0634\u0629")
 
-        if (c.length <= 18) {
+        if (c.length <= 22) {
             if (backWords.any { c == it || c == "$it \u0644\u0644\u062e\u0644\u0641" }) {
                 a11y.goBack()
                 showStatus("Fast: Back", 1500L)
@@ -309,64 +547,23 @@ class MouseOverlayService : Service() {
                 showStatus("Fast: Scroll up", 1500L)
                 return true
             }
+            if (notifWords.any { c.contains(it) }) {
+                a11y.openNotifications()
+                showStatus("Fast: Notifications", 1500L)
+                return true
+            }
+            if (recentWords.any { c.contains(it) }) {
+                a11y.openRecents()
+                showStatus("Fast: Recents", 1500L)
+                return true
+            }
+            if (shotWords.any { c.contains(it) }) {
+                a11y.takeScreenshotAction()
+                showStatus("Fast: Screenshot", 1500L)
+                return true
+            }
         }
         return false
-    }
-
-    private fun startVoiceListening() {
-        val apiKey = getSharedPreferences("voicemouse", MODE_PRIVATE).getString("api_key", "") ?: ""
-        if (apiKey.isBlank()) {
-            showStatus("Save API key first", 2500L)
-            return
-        }
-        if (VoiceAccessibilityService.instance == null) {
-            showStatus("Enable Accessibility first", 2500L)
-            return
-        }
-
-        speechRecognizer?.destroy()
-        speechRecognizer = SpeechRecognizer.createSpeechRecognizer(this).apply {
-            setRecognitionListener(object : RecognitionListener {
-                override fun onReadyForSpeech(params: Bundle?) {
-                    setMicState(STATE_LISTENING)
-                    showStatus("Listening...")
-                }
-                override fun onBeginningOfSpeech() {}
-                override fun onRmsChanged(rmsdB: Float) {}
-                override fun onBufferReceived(buffer: ByteArray?) {}
-                override fun onEndOfSpeech() {
-                    if (micState == STATE_LISTENING) setMicState(STATE_IDLE)
-                }
-                override fun onError(error: Int) {
-                    setMicState(STATE_IDLE)
-                    showStatus("Speech error ($error)", 2200L)
-                }
-                override fun onResults(results: Bundle?) {
-                    val command = results
-                        ?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
-                        ?.firstOrNull()
-                    if (command.isNullOrBlank()) {
-                        setMicState(STATE_IDLE)
-                        showStatus("No speech detected", 1800L)
-                        return
-                    }
-                    val a11y = VoiceAccessibilityService.instance
-                    if (a11y != null && tryFastPath(command, a11y)) {
-                        setMicState(STATE_IDLE)
-                        return
-                    }
-                    runAgentLoop(apiKey, command)
-                }
-                override fun onPartialResults(partialResults: Bundle?) {}
-                override fun onEvent(eventType: Int, params: Bundle?) {}
-            })
-        }
-
-        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE, "ar-SA")
-        }
-        speechRecognizer?.startListening(intent)
     }
 
     private fun getInstalledAppLabels(): List<Pair<String, String>> {
@@ -396,9 +593,12 @@ class MouseOverlayService : Service() {
     private fun runAgentLoop(apiKey: String, command: String) {
         val a11y = VoiceAccessibilityService.instance ?: run {
             setMicState(STATE_IDLE)
+            if (alwaysListenEnabled) scheduleWakeRestart(800L)
             return
         }
 
+        mainHandler.removeCallbacks(restartWakeRunnable)
+        destroyRecognizer()
         agentJob?.cancel()
         setMicState(STATE_RUNNING)
         showStatus("Thinking: $command")
@@ -502,6 +702,7 @@ class MouseOverlayService : Service() {
                 showStatus("Error: ${e.message}", 2800L)
             } finally {
                 setMicState(STATE_IDLE)
+                if (alwaysListenEnabled) scheduleWakeRestart(1000L)
             }
         }
     }
@@ -541,9 +742,11 @@ class MouseOverlayService : Service() {
     }
 
     override fun onDestroy() {
+        alwaysListenEnabled = false
         mainHandler.removeCallbacks(hideStatusRunnable)
+        mainHandler.removeCallbacks(restartWakeRunnable)
         agentJob?.cancel()
-        speechRecognizer?.destroy()
+        destroyRecognizer()
         serviceScope.cancel()
         if (::cursorView.isInitialized && cursorView.isAttachedToWindow) {
             windowManager.removeView(cursorView)
@@ -620,6 +823,7 @@ class MouseOverlayService : Service() {
             bgPaint.color = when (state) {
                 STATE_LISTENING -> Color.parseColor("#D93025")
                 STATE_RUNNING -> Color.parseColor("#F9AB00")
+                STATE_WAKE_STANDBY -> Color.parseColor("#188038")
                 else -> Color.parseColor("#3186FF")
             }
             canvas.drawCircle(cx, cy, r, bgPaint)

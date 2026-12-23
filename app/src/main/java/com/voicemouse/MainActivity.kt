@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.speech.RecognitionListener
@@ -13,6 +14,7 @@ import android.widget.Button
 import android.widget.EditText
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.widget.SwitchCompat
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.CoroutineScope
@@ -25,6 +27,7 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var tvStatus: TextView
     private lateinit var etApiKey: EditText
+    private lateinit var swAlwaysListen: SwitchCompat
     private var speechRecognizer: SpeechRecognizer? = null
     private val uiScope = CoroutineScope(Dispatchers.Main + SupervisorJob())
 
@@ -34,9 +37,17 @@ class MainActivity : AppCompatActivity() {
 
         tvStatus = findViewById(R.id.tvStatus)
         etApiKey = findViewById(R.id.etApiKey)
+        swAlwaysListen = findViewById(R.id.swAlwaysListen)
 
         val prefs = getSharedPreferences("voicemouse", MODE_PRIVATE)
         etApiKey.setText(prefs.getString("api_key", ""))
+        swAlwaysListen.isChecked = prefs.getBoolean("always_listen", false)
+
+        swAlwaysListen.setOnCheckedChangeListener { _, isChecked ->
+            prefs.edit().putBoolean("always_listen", isChecked).apply()
+            MouseOverlayService.instance?.updateAlwaysListen(isChecked)
+            tvStatus.text = if (isChecked) "Status: Always Listen ON (Ya Mouse)" else "Status: Always Listen OFF"
+        }
 
         findViewById<Button>(R.id.btnSaveKey).setOnClickListener {
             prefs.edit().putString("api_key", etApiKey.text.toString().trim()).apply()
@@ -56,7 +67,11 @@ class MainActivity : AppCompatActivity() {
         }
 
         findViewById<Button>(R.id.btnMicPerm).setOnClickListener {
-            ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.RECORD_AUDIO), 101)
+            val perms = mutableListOf(Manifest.permission.RECORD_AUDIO)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                perms.add(Manifest.permission.POST_NOTIFICATIONS)
+            }
+            ActivityCompat.requestPermissions(this, perms.toTypedArray(), 101)
         }
 
         findViewById<Button>(R.id.btnStartOverlay).setOnClickListener {

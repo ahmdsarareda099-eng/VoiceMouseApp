@@ -13,7 +13,7 @@
             android:id="@+id/tvTitle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="VoiceMouse AI"
+            android:text="VoiceMouse AI v0.5.0"
             android:textSize="22sp"
             android:textStyle="bold"
             android:paddingBottom="8dp" />
@@ -39,7 +39,16 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="Save API Key"
-            android:layout_marginBottom="12dp" />
+            android:layout_marginBottom="14dp" />
+
+        <androidx.appcompat.widget.SwitchCompat
+            android:id="@+id/swAlwaysListen"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="&#x0627;&#x0644;&#x0627;&#x0633;&#x062A;&#x0645;&#x0627;&#x0639; &#x0627;&#x0644;&#x062F;&#x0627;&#x0626;&#x0645; (&#x064A;&#x0627; &#x0645;&#x0627;&#x0648;&#x0633;)"
+            android:textSize="16sp"
+            android:paddingTop="8dp"
+            android:paddingBottom="14dp" />
 
         <Button
             android:id="@+id/btnOverlayPerm"
