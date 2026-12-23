@@ -64,7 +64,7 @@ class MainActivity : AppCompatActivity() {
                 tvStatus.text = "Status: Grant overlay permission first"
                 return@setOnClickListener
             }
-            startService(Intent(this, MouseOverlayService::class.java))
+            ContextCompat.startForegroundService(this, Intent(this, MouseOverlayService::class.java))
             tvStatus.text = "Status: Mouse cursor active"
         }
 

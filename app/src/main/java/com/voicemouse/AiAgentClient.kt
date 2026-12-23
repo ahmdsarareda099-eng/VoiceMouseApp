@@ -68,6 +68,7 @@ Available actions:
 - open_app: launch an app directly by appName (PREFERRED over searching app drawer)
 - tap: click at (x, y)
 - type: enter text into an [edit] field near (x, y)
+- submit: press keyboard Enter/Search on focused input after typing
 - scroll_down: scroll screen down
 - scroll_up: scroll screen up
 - swipe: swipe from (x, y) to (x2, y2)
@@ -78,11 +79,11 @@ Available actions:
 
 Rules:
 - If the user asks to open an app and it is not open yet, use open_app with the matching installed app label.
-- After opening an app, read the new screen and continue the remaining task (tap, type, send, etc.).
+- After typing a search query, use "submit" if no visible Send/Search button is obvious.
 - Use "done" ONLY when the entire user goal is finished.
 
 Return ONLY valid JSON:
-{"action":"open_app|tap|type|scroll_down|scroll_up|swipe|back|home|wait|done","x":0,"y":0,"x2":0,"y2":0,"text":"","appName":"","reason":"short reason"}
+{"action":"open_app|tap|type|submit|scroll_down|scroll_up|swipe|back|home|wait|done","x":0,"y":0,"x2":0,"y2":0,"text":"","appName":"","reason":"short reason"}
 """.trimIndent()
 
         val payload = JSONObject().apply {
