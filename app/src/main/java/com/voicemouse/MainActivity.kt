@@ -3,6 +3,7 @@ package com.voicemouse
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -28,6 +29,10 @@ class MainActivity : AppCompatActivity() {
     private lateinit var tvStatus: TextView
     private lateinit var etApiKey: EditText
     private lateinit var swAlwaysListen: SwitchCompat
+    private lateinit var btnOverlayPerm: Button
+    private lateinit var btnAccessibility: Button
+    private lateinit var btnMicPerm: Button
+
     private var speechRecognizer: SpeechRecognizer? = null
     private val uiScope = CoroutineScope(Dispatchers.Main + SupervisorJob())
 
@@ -38,6 +43,9 @@ class MainActivity : AppCompatActivity() {
         tvStatus = findViewById(R.id.tvStatus)
         etApiKey = findViewById(R.id.etApiKey)
         swAlwaysListen = findViewById(R.id.swAlwaysListen)
+        btnOverlayPerm = findViewById(R.id.btnOverlayPerm)
+        btnAccessibility = findViewById(R.id.btnAccessibility)
+        btnMicPerm = findViewById(R.id.btnMicPerm)
 
         val prefs = getSharedPreferences("voicemouse", MODE_PRIVATE)
         etApiKey.setText(prefs.getString("api_key", ""))
@@ -54,7 +62,7 @@ class MainActivity : AppCompatActivity() {
             tvStatus.text = "Status: API key saved"
         }
 
-        findViewById<Button>(R.id.btnOverlayPerm).setOnClickListener {
+        btnOverlayPerm.setOnClickListener {
             val intent = Intent(
                 Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
                 Uri.parse("package:$packageName")
@@ -62,11 +70,11 @@ class MainActivity : AppCompatActivity() {
             startActivity(intent)
         }
 
-        findViewById<Button>(R.id.btnAccessibility).setOnClickListener {
+        btnAccessibility.setOnClickListener {
             startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
         }
 
-        findViewById<Button>(R.id.btnMicPerm).setOnClickListener {
+        btnMicPerm.setOnClickListener {
             val perms = mutableListOf(Manifest.permission.RECORD_AUDIO)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 perms.add(Manifest.permission.POST_NOTIFICATIONS)
@@ -97,6 +105,27 @@ class MainActivity : AppCompatActivity() {
             }
             startListening()
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        refreshPermissionStatus()
+    }
+
+    private fun refreshPermissionStatus() {
+        val overlayOk = Settings.canDrawOverlays(this)
+        val a11yOk = VoiceAccessibilityService.instance != null
+        val micOk = ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) ==
+            PackageManager.PERMISSION_GRANTED
+
+        btnOverlayPerm.text = if (overlayOk) "1. Overlay Permission  \u2713" else "1. Overlay Permission"
+        btnOverlayPerm.setTextColor(Color.parseColor(if (overlayOk) "#57D98A" else "#E2E8F5"))
+
+        btnAccessibility.text = if (a11yOk) "2. Accessibility Service  \u2713" else "2. Accessibility Service"
+        btnAccessibility.setTextColor(Color.parseColor(if (a11yOk) "#57D98A" else "#E2E8F5"))
+
+        btnMicPerm.text = if (micOk) "3. Microphone & Notifications  \u2713" else "3. Microphone & Notifications"
+        btnMicPerm.setTextColor(Color.parseColor(if (micOk) "#57D98A" else "#E2E8F5"))
     }
 
     private fun startListening() {

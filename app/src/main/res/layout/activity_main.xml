@@ -1,95 +1,266 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
-    android:layout_height="match_parent">
+    android:layout_height="match_parent"
+    android:background="#0B1221"
+    android:fillViewport="true">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="20dp">
+        android:padding="18dp">
 
-        <TextView
-            android:id="@+id/tvTitle"
+        <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="VoiceMouse AI v0.5.0"
-            android:textSize="22sp"
-            android:textStyle="bold"
-            android:paddingBottom="8dp" />
+            app:cardBackgroundColor="#131D33"
+            app:cardCornerRadius="20dp"
+            app:strokeColor="#223254"
+            app:strokeWidth="1dp"
+            android:layout_marginBottom="14dp">
 
-        <TextView
-            android:id="@+id/tvStatus"
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="18dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <ImageView
+                        android:layout_width="50dp"
+                        android:layout_height="50dp"
+                        android:src="@mipmap/ic_launcher"
+                        android:contentDescription="VoiceMouse Logo"
+                        android:layout_marginEnd="14dp" />
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:id="@+id/tvTitle"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="VoiceMouse AI"
+                            android:textColor="#FFFFFF"
+                            android:textSize="22sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="v0.6.0  •  Hands-Free Agent"
+                            android:textColor="#79B8FF"
+                            android:textSize="12sp" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/tvStatus"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Status: Ready"
+                    android:textColor="#D0D8EC"
+                    android:textSize="13sp"
+                    android:background="#0B1221"
+                    android:padding="10dp"
+                    android:layout_marginTop="14dp" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Status: Ready"
-            android:textSize="14sp"
-            android:paddingBottom="16dp" />
+            app:cardBackgroundColor="#131D33"
+            app:cardCornerRadius="20dp"
+            app:strokeColor="#223254"
+            app:strokeWidth="1dp"
+            android:layout_marginBottom="14dp">
 
-        <EditText
-            android:id="@+id/etApiKey"
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="16dp">
+
+                <androidx.appcompat.widget.SwitchCompat
+                    android:id="@+id/swAlwaysListen"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="&#x0627;&#x0644;&#x0627;&#x0633;&#x062A;&#x0645;&#x0627;&#x0639; &#x0627;&#x0644;&#x062F;&#x0627;&#x0626;&#x0645; (&#x064A;&#x0627; &#x0645;&#x0627;&#x0648;&#x0633;)"
+                    android:textColor="#FFFFFF"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="When ON, say Ya Mouse anytime. When OFF, tap the floating mic."
+                    android:textColor="#8FA0C4"
+                    android:textSize="12sp"
+                    android:paddingTop="4dp" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:hint="Gemini API Key"
-            android:inputType="textPassword"
-            android:layout_marginBottom="12dp" />
+            app:cardBackgroundColor="#131D33"
+            app:cardCornerRadius="20dp"
+            app:strokeColor="#223254"
+            app:strokeWidth="1dp"
+            android:layout_marginBottom="14dp">
 
-        <Button
-            android:id="@+id/btnSaveKey"
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="16dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="GEMINI API KEY"
+                    android:textColor="#79B8FF"
+                    android:textSize="11sp"
+                    android:textStyle="bold"
+                    android:letterSpacing="0.08"
+                    android:paddingBottom="8dp" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <EditText
+                        android:id="@+id/etApiKey"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:hint="AIza..."
+                        android:textColor="#FFFFFF"
+                        android:textColorHint="#5E7196"
+                        android:background="#0B1221"
+                        android:padding="12dp"
+                        android:inputType="textPassword"
+                        android:layout_marginEnd="10dp" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnSaveKey"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Save"
+                        app:cornerRadius="12dp"
+                        app:backgroundTint="#3186FF" />
+                </LinearLayout>
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Save API Key"
-            android:layout_marginBottom="14dp" />
+            app:cardBackgroundColor="#131D33"
+            app:cardCornerRadius="20dp"
+            app:strokeColor="#223254"
+            app:strokeWidth="1dp"
+            android:layout_marginBottom="16dp">
 
-        <androidx.appcompat.widget.SwitchCompat
-            android:id="@+id/swAlwaysListen"
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="16dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="PERMISSIONS"
+                    android:textColor="#79B8FF"
+                    android:textSize="11sp"
+                    android:textStyle="bold"
+                    android:letterSpacing="0.08"
+                    android:paddingBottom="10dp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnOverlayPerm"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="1. Overlay Permission"
+                    android:textColor="#E2E8F5"
+                    app:cornerRadius="12dp"
+                    app:strokeColor="#2E4470"
+                    android:layout_marginBottom="8dp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnAccessibility"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="2. Accessibility Service"
+                    android:textColor="#E2E8F5"
+                    app:cornerRadius="12dp"
+                    app:strokeColor="#2E4470"
+                    android:layout_marginBottom="8dp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnMicPerm"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="3. Microphone &amp; Notifications"
+                    android:textColor="#E2E8F5"
+                    app:cornerRadius="12dp"
+                    app:strokeColor="#2E4470" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="&#x0627;&#x0644;&#x0627;&#x0633;&#x062A;&#x0645;&#x0627;&#x0639; &#x0627;&#x0644;&#x062F;&#x0627;&#x0626;&#x0645; (&#x064A;&#x0627; &#x0645;&#x0627;&#x0648;&#x0633;)"
-            android:textSize="16sp"
-            android:paddingTop="8dp"
-            android:paddingBottom="14dp" />
+            android:orientation="horizontal"
+            android:layout_marginBottom="10dp">
 
-        <Button
-            android:id="@+id/btnOverlayPerm"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="1. Grant Overlay Permission"
-            android:layout_marginBottom="8dp" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnStartOverlay"
+                android:layout_width="0dp"
+                android:layout_height="54dp"
+                android:layout_weight="1"
+                android:text="Start Mouse"
+                android:textStyle="bold"
+                app:cornerRadius="16dp"
+                app:backgroundTint="#3186FF"
+                android:layout_marginEnd="8dp" />
 
-        <Button
-            android:id="@+id/btnAccessibility"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="2. Enable Accessibility Service"
-            android:layout_marginBottom="8dp" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnStopOverlay"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="wrap_content"
+                android:layout_height="54dp"
+                android:text="Stop"
+                android:textColor="#FF8A80"
+                app:cornerRadius="16dp"
+                app:strokeColor="#5A2A2A" />
+        </LinearLayout>
 
-        <Button
-            android:id="@+id/btnMicPerm"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="3. Grant Microphone Permission"
-            android:layout_marginBottom="16dp" />
-
-        <Button
-            android:id="@+id/btnStartOverlay"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Start Mouse Cursor"
-            android:layout_marginBottom="8dp" />
-
-        <Button
-            android:id="@+id/btnStopOverlay"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Stop Mouse Cursor"
-            android:layout_marginBottom="12dp" />
-
-        <Button
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/btnVoiceCommand"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Speak Command" />
+            android:layout_height="54dp"
+            android:text="Speak Command"
+            android:textStyle="bold"
+            app:cornerRadius="16dp"
+            app:backgroundTint="#188038" />
 
     </LinearLayout>
 </ScrollView>
