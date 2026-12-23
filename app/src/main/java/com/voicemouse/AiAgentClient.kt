@@ -69,8 +69,7 @@ Current app package: $currentPackage
 Previous steps:
 $history
 
-${if (stepNumber <= 2 || currentPackage.contains("launcher", true) || currentPackage.contains("home", true)) "${if (stepNumber <= 2 || currentPackage.contains("launcher", true) || currentPackage.contains("home", true)) "Installed apps (for open_app):
-$installedApps" else "Installed apps: omitted (already inside app)"}" else "Installed apps: omitted (already inside app)"}
+${if (stepNumber <= 2 || currentPackage.contains("launcher", true) || currentPackage.contains("home", true)) "${if (stepNumber <= 2 || currentPackage.contains("launcher", true) || currentPackage.contains("home", true)) "Installed apps (for open_app):\n" + installedApps else "Installed apps: omitted (already inside app)"}" else "Installed apps: omitted (already inside app)"}
 
 Visible UI elements on screen (text | desc | bounds | clickable | editable):
 $screenElements
