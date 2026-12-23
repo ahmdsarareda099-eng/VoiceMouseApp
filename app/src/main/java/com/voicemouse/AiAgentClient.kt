@@ -88,6 +88,7 @@ Strict planning rules:
 Allowed actions (return ONLY one JSON object, no markdown):
 {"action":"open_app","appName":"exact app name","reason":"short reason"}
 {"action":"tap","x":540,"y":1200,"reason":"short reason"}
+{"action":"long_press","x":540,"y":1200,"reason":"open context menu/hold"}
 {"action":"type","x":540,"y":300,"text":"text to type","reason":"short reason"}
 {"action":"submit","reason":"press IME search/enter"}
 {"action":"scroll_down","reason":"reveal more items"}

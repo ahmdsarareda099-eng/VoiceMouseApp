@@ -47,7 +47,7 @@ class VoiceAccessibilityService : AccessibilityService() {
         return rootInActiveWindow?.packageName?.toString() ?: "unknown"
     }
 
-    fun dumpScreenElements(maxItems: Int = 90): String {
+    fun dumpScreenElements(maxItems: Int = 120): String {
         val root = rootInActiveWindow ?: return "NO_ACTIVE_WINDOW"
         val items = mutableListOf<String>()
         val rect = Rect()
@@ -236,6 +236,21 @@ class VoiceAccessibilityService : AccessibilityService() {
                 cont.resume(null)
             }
         }
+    }
+
+
+    fun performLongPress(x: Float, y: Float, durationMs: Long = 750L, onComplete: ((Boolean) -> Unit)? = null) {
+        val path = Path().apply { moveTo(x, y) }
+        val stroke = GestureDescription.StrokeDescription(path, 0L, durationMs)
+        val gesture = GestureDescription.Builder().addStroke(stroke).build()
+        dispatchGesture(gesture, object : GestureResultCallback() {
+            override fun onCompleted(gestureDescription: GestureDescription?) {
+                onComplete?.invoke(true)
+            }
+            override fun onCancelled(gestureDescription: GestureDescription?) {
+                onComplete?.invoke(false)
+            }
+        }, null)
     }
 
 }

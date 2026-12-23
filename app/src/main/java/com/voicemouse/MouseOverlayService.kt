@@ -633,6 +633,7 @@ class MouseOverlayService : Service() {
             val apps = getInstalledAppLabels()
             val appsSummary = apps.take(80).joinToString(", ") { it.first }
             val history = mutableListOf<String>()
+        var prevScreenHash = 0
 
             try {
                 for (step in 1..MAX_STEPS) {
@@ -640,7 +641,10 @@ class MouseOverlayService : Service() {
                     val pkg = a11y.getCurrentPackageName()
                     val histText = if (history.isEmpty()) "none" else history.joinToString("\n")
 
-                    val shotB64 = if (elements.length < 350) a11y.captureScreenBase64() else null
+                    val curHash = elements.hashCode()
+                val stuck = (step > 1 && curHash == prevScreenHash)
+                prevScreenHash = curHash
+                val shotB64 = if (elements.length < 350 || stuck) a11y.captureScreenBase64() else null
                 val action = AiAgentClient.decideAction(
                         apiKey = apiKey,
                         command = command,
@@ -661,7 +665,13 @@ class MouseOverlayService : Service() {
                     showStatus("$step/$MAX_STEPS: ${action.action} $detail")
 
                     when (action.action) {
-                        "open_app" -> {
+                        "long_press" -> {
+                    moveToSuspend(action.x, action.y)
+                    a11y.performLongPress(action.x, action.y)
+                    history.add("$step. long_press(${action.x.toInt()},${action.y.toInt()})")
+                    delay(950L)
+                }
+                "open_app" -> {
                             val ok = launchAppByName(action.appName, apps)
                             history.add("$step. open_app(\"${action.appName}\") -> ${if (ok) "opened" else "not_found"}")
                             delay(if (ok) 900L else 300L)
