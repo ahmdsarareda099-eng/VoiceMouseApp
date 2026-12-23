@@ -1,7 +1,6 @@
 package com.voicemouse
 
 import android.graphics.Bitmap
-import android.os.Build
 import android.util.Base64
 import android.view.Display
 import java.io.ByteArrayOutputStream
