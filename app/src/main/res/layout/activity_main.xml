@@ -3,7 +3,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#070B14"
+    android:background="#000000"
     android:fillViewport="true"
     android:layoutDirection="rtl">
 
@@ -11,114 +11,359 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="18dp">
+        android:paddingStart="18dp"
+        android:paddingEnd="18dp"
+        android:paddingTop="22dp"
+        android:paddingBottom="18dp">
 
-        <!-- Hero Card -->
+        <!-- Minimal Top Header -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:layout_marginBottom="18dp">
+
+            <ImageView
+                android:layout_width="46dp"
+                android:layout_height="46dp"
+                android:src="@mipmap/ic_launcher"
+                android:contentDescription="@string/app_name" />
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical"
+                android:layout_marginStart="12dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/app_name"
+                    android:textColor="#FFFFFF"
+                    android:textSize="21sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/app_subtitle"
+                    android:textColor="#8E8E93"
+                    android:textSize="12sp"
+                    android:layout_marginTop="1dp" />
+            </LinearLayout>
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/version_badge"
+                android:textColor="#D4D4D8"
+                android:textSize="11sp"
+                android:textStyle="bold"
+                android:background="@drawable/bg_pill_blue"
+                android:paddingStart="10dp"
+                android:paddingEnd="10dp"
+                android:paddingTop="4dp"
+                android:paddingBottom="4dp" />
+        </LinearLayout>
+
+        <!-- Control Panel Card -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:background="@drawable/bg_hero_card"
             android:orientation="vertical"
-            android:padding="20dp"
-            android:layout_marginBottom="14dp">
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center_vertical">
-
-                <ImageView
-                    android:layout_width="56dp"
-                    android:layout_height="56dp"
-                    android:src="@mipmap/ic_launcher"
-                    android:contentDescription="@string/app_name" />
-
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical"
-                    android:layout_marginStart="14dp">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/app_name"
-                        android:textColor="#F8FAFC"
-                        android:textSize="22sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/app_subtitle"
-                        android:textColor="#94A3B8"
-                        android:textSize="13sp"
-                        android:layout_marginTop="2dp" />
-                </LinearLayout>
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/version_badge"
-                    android:textColor="#93C5FD"
-                    android:textSize="11sp"
-                    android:textStyle="bold"
-                    android:background="@drawable/bg_pill_blue"
-                    android:paddingStart="10dp"
-                    android:paddingEnd="10dp"
-                    android:paddingTop="4dp"
-                    android:paddingBottom="4dp" />
-            </LinearLayout>
+            android:padding="16dp"
+            android:layout_marginBottom="12dp">
 
             <TextView
                 android:id="@+id/tvStatus"
-                android:layout_width="match_parent"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/status_missing"
                 android:textColor="#FBBF24"
                 android:textSize="13sp"
                 android:textStyle="bold"
-                android:gravity="center"
-                android:background="#0B1324"
-                android:padding="10dp"
-                android:layout_marginTop="16dp"
+                android:layout_gravity="center_horizontal"
                 android:layout_marginBottom="14dp" />
 
-            <androidx.appcompat.widget.AppCompatButton
-                android:id="@+id/btnStart"
+            <LinearLayout
                 android:layout_width="match_parent"
-                android:layout_height="52dp"
-                android:text="@string/btn_start"
-                android:textColor="#FFFFFF"
-                android:textSize="16sp"
-                android:textStyle="bold"
-                android:background="@drawable/bg_btn_primary"
-                android:stateListAnimator="@null" />
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
 
-            <androidx.appcompat.widget.AppCompatButton
-                android:id="@+id/btnStop"
-                android:layout_width="match_parent"
-                android:layout_height="44dp"
-                android:text="@string/btn_stop"
-                android:textColor="#FCA5A5"
-                android:textSize="14sp"
-                android:textStyle="bold"
-                android:background="@drawable/bg_btn_stop"
-                android:layout_marginTop="10dp"
-                android:stateListAnimator="@null" />
+                <androidx.appcompat.widget.AppCompatButton
+                    android:id="@+id/btnStart"
+                    android:layout_width="0dp"
+                    android:layout_height="50dp"
+                    android:layout_weight="1.4"
+                    android:text="@string/start_short"
+                    android:textColor="#000000"
+                    android:textSize="16sp"
+                    android:textStyle="bold"
+                    android:background="@drawable/bg_btn_primary"
+                    android:layout_marginEnd="8dp"
+                    android:stateListAnimator="@null" />
+
+                <androidx.appcompat.widget.AppCompatButton
+                    android:id="@+id/btnStop"
+                    android:layout_width="0dp"
+                    android:layout_height="50dp"
+                    android:layout_weight="1"
+                    android:text="@string/stop_short"
+                    android:textColor="#F87171"
+                    android:textSize="15sp"
+                    android:textStyle="bold"
+                    android:background="@drawable/bg_btn_stop"
+                    android:stateListAnimator="@null" />
+            </LinearLayout>
         </LinearLayout>
 
-        <!-- Always-On Card -->
+        <!-- Quick Settings 2-Column Row -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="@drawable/bg_card_modern"
+            android:orientation="horizontal"
+            android:layout_marginBottom="18dp">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1.2"
+                android:background="@drawable/bg_card_modern"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:padding="14dp"
+                android:layout_marginEnd="6dp">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/section_always_on"
+                        android:textColor="#FFFFFF"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/desc_always_on"
+                        android:textColor="#71717A"
+                        android:textSize="11sp"
+                        android:layout_marginTop="2dp" />
+                </LinearLayout>
+
+                <androidx.appcompat.widget.SwitchCompat
+                    android:id="@+id/switchAlwaysOn"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    app:thumbTint="#FFFFFF"
+                    app:trackTint="#3F3F46" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="0.8"
+                android:background="@drawable/bg_card_modern"
+                android:orientation="vertical"
+                android:gravity="center"
+                android:padding="12dp"
+                android:layout_marginStart="6dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/api_card_title"
+                    android:textColor="#71717A"
+                    android:textSize="11sp" />
+
+                <TextView
+                    android:id="@+id/tvApiStatus"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/api_state_missing"
+                    android:textColor="#FBBF24"
+                    android:textSize="13sp"
+                    android:textStyle="bold"
+                    android:layout_marginTop="4dp" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- Permissions Grid Section -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/section_permissions"
+            android:textColor="#A1A1AA"
+            android:textSize="13sp"
+            android:textStyle="bold"
+            android:layout_marginBottom="10dp"
+            android:layout_marginStart="4dp" />
+
+        <!-- Row 1 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:layout_marginBottom="10dp">
+
+            <LinearLayout
+                android:id="@+id/tileAccessibility"
+                android:layout_width="0dp"
+                android:layout_height="76dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_tile_off"
+                android:orientation="vertical"
+                android:gravity="center_vertical"
+                android:padding="14dp"
+                android:clickable="true"
+                android:focusable="true"
+                android:layout_marginEnd="5dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/perm_accessibility_title"
+                    android:textColor="#FFFFFF"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvPermAccState"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/btn_enable"
+                    android:textColor="#A1A1AA"
+                    android:textSize="12sp"
+                    android:textStyle="bold"
+                    android:layout_marginTop="4dp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/tileOverlay"
+                android:layout_width="0dp"
+                android:layout_height="76dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_tile_off"
+                android:orientation="vertical"
+                android:gravity="center_vertical"
+                android:padding="14dp"
+                android:clickable="true"
+                android:focusable="true"
+                android:layout_marginStart="5dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/perm_overlay_title"
+                    android:textColor="#FFFFFF"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvPermOvState"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/btn_enable"
+                    android:textColor="#A1A1AA"
+                    android:textSize="12sp"
+                    android:textStyle="bold"
+                    android:layout_marginTop="4dp" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- Row 2 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:layout_marginBottom="10dp">
+
+            <LinearLayout
+                android:id="@+id/tileMic"
+                android:layout_width="0dp"
+                android:layout_height="76dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_tile_off"
+                android:orientation="vertical"
+                android:gravity="center_vertical"
+                android:padding="14dp"
+                android:clickable="true"
+                android:focusable="true"
+                android:layout_marginEnd="5dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/perm_mic_title"
+                    android:textColor="#FFFFFF"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvPermMicState"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/btn_enable"
+                    android:textColor="#A1A1AA"
+                    android:textSize="12sp"
+                    android:textStyle="bold"
+                    android:layout_marginTop="4dp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/tileNotif"
+                android:layout_width="0dp"
+                android:layout_height="76dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_tile_off"
+                android:orientation="vertical"
+                android:gravity="center_vertical"
+                android:padding="14dp"
+                android:clickable="true"
+                android:focusable="true"
+                android:layout_marginStart="5dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/perm_notif_title"
+                    android:textColor="#FFFFFF"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvPermNotifState"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/btn_enable"
+                    android:textColor="#A1A1AA"
+                    android:textSize="12sp"
+                    android:textStyle="bold"
+                    android:layout_marginTop="4dp" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- Battery Full-Width Slim Tile -->
+        <LinearLayout
+            android:id="@+id/tileBattery"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_tile_off"
             android:orientation="horizontal"
             android:gravity="center_vertical"
-            android:padding="18dp"
-            android:layout_marginBottom="14dp">
+            android:padding="14dp"
+            android:clickable="true"
+            android:focusable="true"
+            android:layout_marginBottom="18dp">
 
             <LinearLayout
                 android:layout_width="0dp"
@@ -129,341 +374,114 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="@string/section_always_on"
-                    android:textColor="#F8FAFC"
-                    android:textSize="15sp"
+                    android:text="@string/perm_battery_title"
+                    android:textColor="#FFFFFF"
+                    android:textSize="13sp"
                     android:textStyle="bold" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="@string/desc_always_on"
-                    android:textColor="#94A3B8"
-                    android:textSize="12sp"
-                    android:layout_marginTop="3dp" />
+                    android:text="@string/perm_battery_desc"
+                    android:textColor="#71717A"
+                    android:textSize="11sp" />
             </LinearLayout>
 
-            <androidx.appcompat.widget.SwitchCompat
-                android:id="@+id/switchAlwaysOn"
+            <TextView
+                android:id="@+id/tvPermBatState"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                app:thumbTint="#38BDF8"
-                app:trackTint="#1E3A5F" />
+                android:text="@string/btn_enable"
+                android:textColor="#A1A1AA"
+                android:textSize="12sp"
+                android:textStyle="bold" />
         </LinearLayout>
 
-        <!-- Permissions Card -->
+        <!-- Slim Inline API Key Section -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/section_api"
+            android:textColor="#A1A1AA"
+            android:textSize="13sp"
+            android:textStyle="bold"
+            android:layout_marginBottom="8dp"
+            android:layout_marginStart="4dp" />
+
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:orientation="horizontal"
             android:background="@drawable/bg_card_modern"
-            android:orientation="vertical"
-            android:padding="18dp"
-            android:layout_marginBottom="14dp">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/section_permissions"
-                android:textColor="#F8FAFC"
-                android:textSize="15sp"
-                android:textStyle="bold"
-                android:layout_marginBottom="14dp" />
-
-            <!-- Accessibility -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center_vertical"
-                android:paddingTop="8dp"
-                android:paddingBottom="8dp">
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/perm_accessibility_title"
-                        android:textColor="#E2E8F0"
-                        android:textSize="14sp"
-                        android:textStyle="bold" />
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/perm_accessibility_desc"
-                        android:textColor="#64748B"
-                        android:textSize="12sp" />
-                </LinearLayout>
-                <androidx.appcompat.widget.AppCompatButton
-                    android:id="@+id/btnPermAccessibility"
-                    android:layout_width="wrap_content"
-                    android:layout_height="34dp"
-                    android:minWidth="78dp"
-                    android:text="@string/btn_enable"
-                    android:textColor="#93C5FD"
-                    android:textSize="12sp"
-                    android:textStyle="bold"
-                    android:background="@drawable/bg_pill_blue"
-                    android:paddingStart="12dp"
-                    android:paddingEnd="12dp"
-                    android:stateListAnimator="@null" />
-            </LinearLayout>
-
-            <View android:layout_width="match_parent" android:layout_height="1dp" android:background="#1B2740" android:layout_marginTop="4dp" android:layout_marginBottom="4dp" />
-
-            <!-- Overlay -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center_vertical"
-                android:paddingTop="8dp"
-                android:paddingBottom="8dp">
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/perm_overlay_title"
-                        android:textColor="#E2E8F0"
-                        android:textSize="14sp"
-                        android:textStyle="bold" />
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/perm_overlay_desc"
-                        android:textColor="#64748B"
-                        android:textSize="12sp" />
-                </LinearLayout>
-                <androidx.appcompat.widget.AppCompatButton
-                    android:id="@+id/btnPermOverlay"
-                    android:layout_width="wrap_content"
-                    android:layout_height="34dp"
-                    android:minWidth="78dp"
-                    android:text="@string/btn_enable"
-                    android:textColor="#93C5FD"
-                    android:textSize="12sp"
-                    android:textStyle="bold"
-                    android:background="@drawable/bg_pill_blue"
-                    android:paddingStart="12dp"
-                    android:paddingEnd="12dp"
-                    android:stateListAnimator="@null" />
-            </LinearLayout>
-
-            <View android:layout_width="match_parent" android:layout_height="1dp" android:background="#1B2740" android:layout_marginTop="4dp" android:layout_marginBottom="4dp" />
-
-            <!-- Mic -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center_vertical"
-                android:paddingTop="8dp"
-                android:paddingBottom="8dp">
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/perm_mic_title"
-                        android:textColor="#E2E8F0"
-                        android:textSize="14sp"
-                        android:textStyle="bold" />
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/perm_mic_desc"
-                        android:textColor="#64748B"
-                        android:textSize="12sp" />
-                </LinearLayout>
-                <androidx.appcompat.widget.AppCompatButton
-                    android:id="@+id/btnPermMic"
-                    android:layout_width="wrap_content"
-                    android:layout_height="34dp"
-                    android:minWidth="78dp"
-                    android:text="@string/btn_enable"
-                    android:textColor="#93C5FD"
-                    android:textSize="12sp"
-                    android:textStyle="bold"
-                    android:background="@drawable/bg_pill_blue"
-                    android:paddingStart="12dp"
-                    android:paddingEnd="12dp"
-                    android:stateListAnimator="@null" />
-            </LinearLayout>
-
-            <View android:layout_width="match_parent" android:layout_height="1dp" android:background="#1B2740" android:layout_marginTop="4dp" android:layout_marginBottom="4dp" />
-
-            <!-- Notifications -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center_vertical"
-                android:paddingTop="8dp"
-                android:paddingBottom="8dp">
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/perm_notif_title"
-                        android:textColor="#E2E8F0"
-                        android:textSize="14sp"
-                        android:textStyle="bold" />
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/perm_notif_desc"
-                        android:textColor="#64748B"
-                        android:textSize="12sp" />
-                </LinearLayout>
-                <androidx.appcompat.widget.AppCompatButton
-                    android:id="@+id/btnPermNotif"
-                    android:layout_width="wrap_content"
-                    android:layout_height="34dp"
-                    android:minWidth="78dp"
-                    android:text="@string/btn_enable"
-                    android:textColor="#93C5FD"
-                    android:textSize="12sp"
-                    android:textStyle="bold"
-                    android:background="@drawable/bg_pill_blue"
-                    android:paddingStart="12dp"
-                    android:paddingEnd="12dp"
-                    android:stateListAnimator="@null" />
-            </LinearLayout>
-
-            <View android:layout_width="match_parent" android:layout_height="1dp" android:background="#1B2740" android:layout_marginTop="4dp" android:layout_marginBottom="4dp" />
-
-            <!-- Battery Optimization -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center_vertical"
-                android:paddingTop="8dp"
-                android:paddingBottom="4dp">
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/perm_battery_title"
-                        android:textColor="#E2E8F0"
-                        android:textSize="14sp"
-                        android:textStyle="bold" />
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/perm_battery_desc"
-                        android:textColor="#64748B"
-                        android:textSize="12sp" />
-                </LinearLayout>
-                <androidx.appcompat.widget.AppCompatButton
-                    android:id="@+id/btnPermBattery"
-                    android:layout_width="wrap_content"
-                    android:layout_height="34dp"
-                    android:minWidth="78dp"
-                    android:text="@string/btn_open_settings"
-                    android:textColor="#93C5FD"
-                    android:textSize="12sp"
-                    android:textStyle="bold"
-                    android:background="@drawable/bg_pill_blue"
-                    android:paddingStart="12dp"
-                    android:paddingEnd="12dp"
-                    android:stateListAnimator="@null" />
-            </LinearLayout>
-        </LinearLayout>
-
-        <!-- API Key Card -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:background="@drawable/bg_card_modern"
-            android:orientation="vertical"
-            android:padding="18dp"
-            android:layout_marginBottom="20dp">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/section_api"
-                android:textColor="#F8FAFC"
-                android:textSize="15sp"
-                android:textStyle="bold"
-                android:layout_marginBottom="10dp" />
+            android:padding="8dp"
+            android:gravity="center_vertical"
+            android:layout_marginBottom="22dp">
 
             <EditText
                 android:id="@+id/etApiKey"
-                android:layout_width="match_parent"
-                android:layout_height="48dp"
+                android:layout_width="0dp"
+                android:layout_height="44dp"
+                android:layout_weight="1"
                 android:background="@drawable/bg_input_modern"
                 android:hint="@string/hint_api_key"
-                android:textColor="#F8FAFC"
-                android:textColorHint="#475569"
-                android:textSize="13sp"
+                android:textColor="#FFFFFF"
+                android:textColorHint="#52525B"
+                android:textSize="12sp"
                 android:inputType="textPassword"
-                android:paddingStart="14dp"
-                android:paddingEnd="14dp"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
                 android:singleLine="true"
-                android:importantForAutofill="no" />
+                android:importantForAutofill="no"
+                android:layout_marginEnd="8dp" />
 
             <androidx.appcompat.widget.AppCompatButton
                 android:id="@+id/btnSaveKey"
-                android:layout_width="match_parent"
+                android:layout_width="76dp"
                 android:layout_height="44dp"
-                android:text="@string/btn_save_key"
-                android:textColor="#93C5FD"
-                android:textSize="14sp"
+                android:text="@string/save_short"
+                android:textColor="#000000"
+                android:textSize="13sp"
                 android:textStyle="bold"
-                android:background="@drawable/bg_pill_blue"
-                android:layout_marginTop="10dp"
+                android:background="@drawable/bg_btn_primary"
                 android:stateListAnimator="@null" />
         </LinearLayout>
 
-        <!-- English Footer Credit -->
+        <!-- Spacer to keep footer at bottom -->
+        <Space
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1" />
+
+        <!-- Minimal English Footer Credit -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
             android:gravity="center"
             android:layoutDirection="ltr"
-            android:paddingTop="8dp"
-            android:paddingBottom="18dp">
+            android:paddingTop="10dp"
+            android:paddingBottom="6dp">
 
             <View
-                android:layout_width="48dp"
-                android:layout_height="2dp"
-                android:background="#1E2B45"
+                android:layout_width="36dp"
+                android:layout_height="1dp"
+                android:background="#27272A"
                 android:layout_marginBottom="10dp" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/footer_credit"
-                android:textColor="#94A3B8"
+                android:textColor="#A1A1AA"
                 android:textSize="13sp"
                 android:textStyle="bold"
-                android:letterSpacing="0.04" />
+                android:letterSpacing="0.05" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/footer_rights"
-                android:textColor="#475569"
+                android:textColor="#52525B"
                 android:textSize="11sp"
                 android:layout_marginTop="2dp" />
         </LinearLayout>

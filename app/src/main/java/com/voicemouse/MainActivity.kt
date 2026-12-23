@@ -13,6 +13,7 @@ import android.provider.Settings
 import android.text.TextUtils
 import android.widget.Button
 import android.widget.EditText
+import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
@@ -26,11 +27,17 @@ class MainActivity : AppCompatActivity() {
     private lateinit var btnStart: Button
     private lateinit var btnStop: Button
     private lateinit var switchAlwaysOn: SwitchCompat
-    private lateinit var btnPermAccessibility: Button
-    private lateinit var btnPermOverlay: Button
-    private lateinit var btnPermMic: Button
-    private lateinit var btnPermNotif: Button
-    private lateinit var btnPermBattery: Button
+    private lateinit var tvApiStatus: TextView
+    private lateinit var tileAccessibility: LinearLayout
+    private lateinit var tvPermAccState: TextView
+    private lateinit var tileOverlay: LinearLayout
+    private lateinit var tvPermOvState: TextView
+    private lateinit var tileMic: LinearLayout
+    private lateinit var tvPermMicState: TextView
+    private lateinit var tileNotif: LinearLayout
+    private lateinit var tvPermNotifState: TextView
+    private lateinit var tileBattery: LinearLayout
+    private lateinit var tvPermBatState: TextView
     private lateinit var etApiKey: EditText
     private lateinit var btnSaveKey: Button
 
@@ -42,11 +49,17 @@ class MainActivity : AppCompatActivity() {
         btnStart = findViewById(R.id.btnStart)
         btnStop = findViewById(R.id.btnStop)
         switchAlwaysOn = findViewById(R.id.switchAlwaysOn)
-        btnPermAccessibility = findViewById(R.id.btnPermAccessibility)
-        btnPermOverlay = findViewById(R.id.btnPermOverlay)
-        btnPermMic = findViewById(R.id.btnPermMic)
-        btnPermNotif = findViewById(R.id.btnPermNotif)
-        btnPermBattery = findViewById(R.id.btnPermBattery)
+        tvApiStatus = findViewById(R.id.tvApiStatus)
+        tileAccessibility = findViewById(R.id.tileAccessibility)
+        tvPermAccState = findViewById(R.id.tvPermAccState)
+        tileOverlay = findViewById(R.id.tileOverlay)
+        tvPermOvState = findViewById(R.id.tvPermOvState)
+        tileMic = findViewById(R.id.tileMic)
+        tvPermMicState = findViewById(R.id.tvPermMicState)
+        tileNotif = findViewById(R.id.tileNotif)
+        tvPermNotifState = findViewById(R.id.tvPermNotifState)
+        tileBattery = findViewById(R.id.tileBattery)
+        tvPermBatState = findViewById(R.id.tvPermBatState)
         etApiKey = findViewById(R.id.etApiKey)
         btnSaveKey = findViewById(R.id.btnSaveKey)
 
@@ -65,14 +78,15 @@ class MainActivity : AppCompatActivity() {
             } else {
                 prefs.edit().putString("api_key", key).apply()
                 Toast.makeText(this, getString(R.string.toast_key_saved), Toast.LENGTH_SHORT).show()
+                refreshApiBadge()
             }
         }
 
-        btnPermAccessibility.setOnClickListener {
+        tileAccessibility.setOnClickListener {
             startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
         }
 
-        btnPermOverlay.setOnClickListener {
+        tileOverlay.setOnClickListener {
             val intent = Intent(
                 Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
                 Uri.parse("package:$packageName")
@@ -80,11 +94,11 @@ class MainActivity : AppCompatActivity() {
             startActivity(intent)
         }
 
-        btnPermMic.setOnClickListener {
+        tileMic.setOnClickListener {
             ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.RECORD_AUDIO), 101)
         }
 
-        btnPermNotif.setOnClickListener {
+        tileNotif.setOnClickListener {
             if (Build.VERSION.SDK_INT >= 33) {
                 ActivityCompat.requestPermissions(
                     this,
@@ -94,16 +108,16 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        btnPermBattery.setOnClickListener {
+        tileBattery.setOnClickListener {
             try {
-                val intent = Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
-                startActivity(intent)
+                startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
             } catch (_: Exception) {
-                val fallback = Intent(
-                    Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                    Uri.parse("package:$packageName")
+                startActivity(
+                    Intent(
+                        Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                        Uri.parse("package:$packageName")
+                    )
                 )
-                startActivity(fallback)
             }
         }
 
@@ -134,6 +148,19 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         refreshPermissionStatus()
+        refreshApiBadge()
+    }
+
+    private fun refreshApiBadge() {
+        val prefs = getSharedPreferences("voicemouse_prefs", Context.MODE_PRIVATE)
+        val hasKey = !prefs.getString("api_key", "").isNullOrBlank()
+        if (hasKey) {
+            tvApiStatus.text = getString(R.string.api_state_saved)
+            tvApiStatus.setTextColor(Color.parseColor("#22C55E"))
+        } else {
+            tvApiStatus.text = getString(R.string.api_state_missing)
+            tvApiStatus.setTextColor(Color.parseColor("#FBBF24"))
+        }
     }
 
     private fun refreshPermissionStatus() {
@@ -149,30 +176,30 @@ class MainActivity : AppCompatActivity() {
         val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
         val batOk = pm.isIgnoringBatteryOptimizations(packageName)
 
-        stylePermButton(btnPermAccessibility, accOk, R.string.btn_enable)
-        stylePermButton(btnPermOverlay, ovOk, R.string.btn_enable)
-        stylePermButton(btnPermMic, micOk, R.string.btn_enable)
-        stylePermButton(btnPermNotif, notifOk, R.string.btn_enable)
-        stylePermButton(btnPermBattery, batOk, R.string.btn_open_settings)
+        styleTile(tileAccessibility, tvPermAccState, accOk)
+        styleTile(tileOverlay, tvPermOvState, ovOk)
+        styleTile(tileMic, tvPermMicState, micOk)
+        styleTile(tileNotif, tvPermNotifState, notifOk)
+        styleTile(tileBattery, tvPermBatState, batOk)
 
         if (accOk && ovOk && micOk) {
             tvStatus.text = getString(R.string.status_ready)
-            tvStatus.setTextColor(Color.parseColor("#10B981"))
+            tvStatus.setTextColor(Color.parseColor("#22C55E"))
         } else {
             tvStatus.text = getString(R.string.status_missing)
             tvStatus.setTextColor(Color.parseColor("#FBBF24"))
         }
     }
 
-    private fun stylePermButton(btn: Button, granted: Boolean, pendingRes: Int) {
+    private fun styleTile(tile: LinearLayout, state: TextView, granted: Boolean) {
         if (granted) {
-            btn.text = getString(R.string.btn_enabled)
-            btn.setTextColor(Color.parseColor("#10B981"))
-            btn.setBackgroundResource(R.drawable.bg_pill_green)
+            tile.setBackgroundResource(R.drawable.bg_tile_on)
+            state.text = getString(R.string.btn_enabled)
+            state.setTextColor(Color.parseColor("#22C55E"))
         } else {
-            btn.text = getString(pendingRes)
-            btn.setTextColor(Color.parseColor("#93C5FD"))
-            btn.setBackgroundResource(R.drawable.bg_pill_blue)
+            tile.setBackgroundResource(R.drawable.bg_tile_off)
+            state.text = getString(R.string.btn_enable)
+            state.setTextColor(Color.parseColor("#A1A1AA"))
         }
     }
 

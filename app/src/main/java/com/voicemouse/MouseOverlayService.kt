@@ -173,7 +173,7 @@ class MouseOverlayService : Service() {
         setupMicTouch(micSize)
         windowManager.addView(micView, micParams)
 
-        val prefs = getSharedPreferences("voicemouse", MODE_PRIVATE)
+        val prefs = getSharedPreferences("voicemouse_prefs", MODE_PRIVATE)
         alwaysListenEnabled = prefs.getBoolean("always_listen", false)
         if (alwaysListenEnabled) {
             setMicState(STATE_WAKE_STANDBY)
@@ -403,7 +403,7 @@ class MouseOverlayService : Service() {
 
     private fun startWakeWordLoop() {
         if (!alwaysListenEnabled || isRunningAgent() || awaitingCommandAfterWake) return
-        val apiKey = getSharedPreferences("voicemouse", MODE_PRIVATE).getString("api_key", "") ?: ""
+        val apiKey = getSharedPreferences("voicemouse_prefs", MODE_PRIVATE).getString("api_key", "") ?: ""
         if (apiKey.isBlank() || VoiceAccessibilityService.instance == null) {
             scheduleWakeRestart(2500L)
             return
@@ -465,9 +465,9 @@ class MouseOverlayService : Service() {
     }
 
     private fun startCommandListening() {
-        val apiKey = getSharedPreferences("voicemouse", MODE_PRIVATE).getString("api_key", "") ?: ""
+        val apiKey = getSharedPreferences("voicemouse_prefs", MODE_PRIVATE).getString("api_key", "") ?: ""
         if (apiKey.isBlank()) {
-            showStatus("Save API key first", 2500L)
+            showStatus("\u0627\u062D\u0641\u0638 \u0645\u0641\u062A\u0627\u062D API \u0623\u0648\u0644\u0627\u064B", 2500L)
             returnToStandby(1500L)
             return
         }
