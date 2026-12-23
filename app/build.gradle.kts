@@ -11,8 +11,20 @@ android {
         applicationId = "com.voicemouse"
         minSdk = 26
         targetSdk = 34
-        versionCode = 16
-        versionName = "1.3.0"
+        versionCode = 17
+        versionName = "1.3.1"
+    }
+
+    signingConfigs {
+        getByName("debug") {
+            val fixedKs = file("${System.getProperty("user.home")}/.android/debug.keystore")
+            if (fixedKs.exists()) {
+                storeFile = fixedKs
+                storePassword = "android"
+                keyAlias = "androiddebugkey"
+                keyPassword = "android"
+            }
+        }
     }
 
     buildTypes {
