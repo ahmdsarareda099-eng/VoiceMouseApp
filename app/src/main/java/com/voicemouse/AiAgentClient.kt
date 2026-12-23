@@ -16,6 +16,8 @@ data class AgentAction(
     val y: Float = 0f,
     val x2: Float = 0f,
     val y2: Float = 0f,
+    val text: String = "",
+    val appName: String = "",
     val reason: String = ""
 )
 
@@ -39,19 +41,48 @@ object AiAgentClient {
         screenHeight: Int,
         cursorX: Int,
         cursorY: Int,
-        screenElements: String
+        screenElements: String,
+        currentPackage: String = "unknown",
+        stepNumber: Int = 1,
+        maxSteps: Int = 8,
+        history: String = "none",
+        installedApps: String = ""
     ): AgentAction = withContext(Dispatchers.IO) {
         val prompt = """
-You control an Android phone mouse cursor.
+You are an autonomous Android agent controlling the phone step by step.
+User goal (may be in Arabic or English): "$command"
+Step: $stepNumber / $maxSteps
 Screen size: ${screenWidth}x${screenHeight}
 Current cursor: (${cursorX},${cursorY})
-Visible UI elements:
+Current app package: $currentPackage
+Previous steps:
+$history
+
+Installed apps (use exact label for open_app):
+$installedApps
+
+Visible UI elements ([edit] = text input, [click] = clickable, [info] = text):
 $screenElements
 
-User voice command: "$command"
+Available actions:
+- open_app: launch an app directly by appName (PREFERRED over searching app drawer)
+- tap: click at (x, y)
+- type: enter text into an [edit] field near (x, y)
+- scroll_down: scroll screen down
+- scroll_up: scroll screen up
+- swipe: swipe from (x, y) to (x2, y2)
+- back: press Android back
+- home: go to home screen
+- wait: wait for app/screen to load
+- done: goal is visibly completed
+
+Rules:
+- If the user asks to open an app and it is not open yet, use open_app with the matching installed app label.
+- After opening an app, read the new screen and continue the remaining task (tap, type, send, etc.).
+- Use "done" ONLY when the entire user goal is finished.
 
 Return ONLY valid JSON:
-{"action":"tap|swipe|back|home|none","x":0,"y":0,"x2":0,"y2":0,"reason":"short reason"}
+{"action":"open_app|tap|type|scroll_down|scroll_up|swipe|back|home|wait|done","x":0,"y":0,"x2":0,"y2":0,"text":"","appName":"","reason":"short reason"}
 """.trimIndent()
 
         val payload = JSONObject().apply {
@@ -82,7 +113,7 @@ Return ONLY valid JSON:
                         if (response.code == 503 || response.code == 429 || response.code == 404) {
                             return@use
                         }
-                        return@withContext AgentAction("none", reason = lastError)
+                        return@withContext AgentAction("done", reason = lastError)
                     }
 
                     val root = JSONObject(raw)
@@ -97,11 +128,13 @@ Return ONLY valid JSON:
                     val result = JSONObject(text)
                     val why = result.optString("reason", "")
                     return@withContext AgentAction(
-                        action = result.optString("action", "none"),
+                        action = result.optString("action", "done"),
                         x = result.optDouble("x", 0.0).toFloat(),
                         y = result.optDouble("y", 0.0).toFloat(),
                         x2 = result.optDouble("x2", 0.0).toFloat(),
                         y2 = result.optDouble("y2", 0.0).toFloat(),
+                        text = result.optString("text", ""),
+                        appName = result.optString("appName", ""),
                         reason = "[$model] $why"
                     )
                 }
@@ -110,6 +143,6 @@ Return ONLY valid JSON:
             }
         }
 
-        AgentAction("none", reason = lastError)
+        AgentAction("done", reason = lastError)
     }
 }

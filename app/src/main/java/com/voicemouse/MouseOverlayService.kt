@@ -24,9 +24,13 @@ import android.view.WindowManager
 import android.widget.Toast
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlin.coroutines.resume
 import kotlin.math.abs
 
 class MouseOverlayService : Service() {
@@ -40,6 +44,11 @@ class MouseOverlayService : Service() {
             private set
         var currentY: Float = 600f
             private set
+
+        private const val MAX_STEPS = 8
+        private const val STATE_IDLE = 0
+        private const val STATE_LISTENING = 1
+        private const val STATE_RUNNING = 2
     }
 
     private lateinit var windowManager: WindowManager
@@ -51,7 +60,8 @@ class MouseOverlayService : Service() {
 
     private var speechRecognizer: SpeechRecognizer? = null
     private val serviceScope = CoroutineScope(Dispatchers.Main + SupervisorJob())
-    private var isListening = false
+    private var agentJob: Job? = null
+    private var micState = STATE_IDLE
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -126,7 +136,7 @@ class MouseOverlayService : Service() {
                 }
                 MotionEvent.ACTION_UP -> {
                     if (!moved) {
-                        toggleVoiceListening()
+                        onMicTap()
                     }
                     true
                 }
@@ -135,9 +145,9 @@ class MouseOverlayService : Service() {
         }
     }
 
-    private fun setListeningState(active: Boolean) {
-        isListening = active
-        micView.listening = active
+    private fun setMicState(state: Int) {
+        micState = state
+        micView.state = state
         micView.invalidate()
     }
 
@@ -145,13 +155,23 @@ class MouseOverlayService : Service() {
         Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
     }
 
-    private fun toggleVoiceListening() {
-        if (isListening) {
-            speechRecognizer?.stopListening()
-            setListeningState(false)
-            return
+    private fun onMicTap() {
+        when (micState) {
+            STATE_RUNNING -> {
+                agentJob?.cancel()
+                agentJob = null
+                setMicState(STATE_IDLE)
+                showToast("Agent stopped")
+            }
+            STATE_LISTENING -> {
+                speechRecognizer?.stopListening()
+                setMicState(STATE_IDLE)
+            }
+            else -> startVoiceListening()
         }
+    }
 
+    private fun startVoiceListening() {
         val apiKey = getSharedPreferences("voicemouse", MODE_PRIVATE).getString("api_key", "") ?: ""
         if (apiKey.isBlank()) {
             showToast("Save API key in VoiceMouse first")
@@ -166,29 +186,29 @@ class MouseOverlayService : Service() {
         speechRecognizer = SpeechRecognizer.createSpeechRecognizer(this).apply {
             setRecognitionListener(object : RecognitionListener {
                 override fun onReadyForSpeech(params: Bundle?) {
-                    setListeningState(true)
+                    setMicState(STATE_LISTENING)
                     showToast("Listening...")
                 }
                 override fun onBeginningOfSpeech() {}
                 override fun onRmsChanged(rmsdB: Float) {}
                 override fun onBufferReceived(buffer: ByteArray?) {}
                 override fun onEndOfSpeech() {
-                    setListeningState(false)
+                    if (micState == STATE_LISTENING) setMicState(STATE_IDLE)
                 }
                 override fun onError(error: Int) {
-                    setListeningState(false)
+                    setMicState(STATE_IDLE)
                     showToast("Speech error ($error)")
                 }
                 override fun onResults(results: Bundle?) {
-                    setListeningState(false)
                     val command = results
                         ?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
                         ?.firstOrNull()
                     if (command.isNullOrBlank()) {
+                        setMicState(STATE_IDLE)
                         showToast("No speech detected")
                         return
                     }
-                    processCommand(apiKey, command)
+                    runAgentLoop(apiKey, command)
                 }
                 override fun onPartialResults(partialResults: Bundle?) {}
                 override fun onEvent(eventType: Int, params: Bundle?) {}
@@ -202,41 +222,142 @@ class MouseOverlayService : Service() {
         speechRecognizer?.startListening(intent)
     }
 
-    private fun processCommand(apiKey: String, command: String) {
-        val a11y = VoiceAccessibilityService.instance ?: return
-        val elements = a11y.dumpScreenElements()
-        val dm = resources.displayMetrics
-        showToast("AI: $command")
+    private fun getInstalledAppLabels(): List<Pair<String, String>> {
+        val pm = packageManager
+        val mainIntent = Intent(Intent.ACTION_MAIN, null).addCategory(Intent.CATEGORY_LAUNCHER)
+        val resolved = pm.queryIntentActivities(mainIntent, 0)
+        return resolved.map { ri ->
+            val label = ri.loadLabel(pm).toString()
+            val pkg = ri.activityInfo.packageName
+            label to pkg
+        }.distinctBy { it.second }.sortedBy { it.first.lowercase() }
+    }
 
-        serviceScope.launch {
+    private fun launchAppByName(name: String, apps: List<Pair<String, String>>): Boolean {
+        val q = name.trim().lowercase()
+        if (q.isEmpty()) return false
+        val match = apps.firstOrNull { it.first.lowercase() == q }
+            ?: apps.firstOrNull { it.first.lowercase().contains(q) }
+            ?: apps.firstOrNull { it.second.lowercase().contains(q) }
+            ?: return false
+        val launchIntent = packageManager.getLaunchIntentForPackage(match.second) ?: return false
+        launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        startActivity(launchIntent)
+        return true
+    }
+
+    private fun runAgentLoop(apiKey: String, command: String) {
+        val a11y = VoiceAccessibilityService.instance ?: run {
+            setMicState(STATE_IDLE)
+            return
+        }
+
+        agentJob?.cancel()
+        setMicState(STATE_RUNNING)
+        showToast("Goal: $command")
+
+        agentJob = serviceScope.launch {
+            val dm = resources.displayMetrics
+            val apps = getInstalledAppLabels()
+            val appsSummary = apps.take(80).joinToString(", ") { it.first }
+            val history = mutableListOf<String>()
+
             try {
-                val action = AiAgentClient.decideAction(
-                    apiKey = apiKey,
-                    command = command,
-                    screenWidth = dm.widthPixels,
-                    screenHeight = dm.heightPixels,
-                    cursorX = currentX.toInt(),
-                    cursorY = currentY.toInt(),
-                    screenElements = elements
-                )
-                executeAction(a11y, action)
+                for (step in 1..MAX_STEPS) {
+                    val elements = a11y.dumpScreenElements()
+                    val pkg = a11y.getCurrentPackageName()
+                    val histText = if (history.isEmpty()) "none" else history.joinToString("\n")
+
+                    val action = AiAgentClient.decideAction(
+                        apiKey = apiKey,
+                        command = command,
+                        screenWidth = dm.widthPixels,
+                        screenHeight = dm.heightPixels,
+                        cursorX = currentX.toInt(),
+                        cursorY = currentY.toInt(),
+                        screenElements = elements,
+                        currentPackage = pkg,
+                        stepNumber = step,
+                        maxSteps = MAX_STEPS,
+                        history = histText,
+                        installedApps = appsSummary
+                    )
+
+                    showToast("Step $step: ${action.action} ${action.appName.ifBlank { action.text }}")
+
+                    when (action.action) {
+                        "open_app" -> {
+                            val ok = launchAppByName(action.appName, apps)
+                            history.add("$step. open_app(\"${action.appName}\") -> ${if (ok) "opened" else "not_found"}")
+                            delay(if (ok) 1700L else 500L)
+                        }
+                        "tap" -> {
+                            moveToSuspend(action.x, action.y)
+                            a11y.performTap(action.x, action.y)
+                            history.add("$step. tap(${action.x.toInt()},${action.y.toInt()})")
+                            delay(1200L)
+                        }
+                        "type" -> {
+                            if (action.x > 0f || action.y > 0f) {
+                                moveToSuspend(action.x, action.y)
+                            }
+                            val ok = a11y.typeText(action.text, action.x, action.y)
+                            history.add("$step. type(\"${action.text}\") -> ${if (ok) "ok" else "failed"}")
+                            delay(900L)
+                        }
+                        "scroll_down" -> {
+                            a11y.scrollDown(dm.widthPixels, dm.heightPixels)
+                            history.add("$step. scroll_down")
+                            delay(1000L)
+                        }
+                        "scroll_up" -> {
+                            a11y.scrollUp(dm.widthPixels, dm.heightPixels)
+                            history.add("$step. scroll_up")
+                            delay(1000L)
+                        }
+                        "swipe" -> {
+                            moveToSuspend(action.x, action.y)
+                            a11y.performSwipe(action.x, action.y, action.x2, action.y2)
+                            history.add("$step. swipe")
+                            delay(1100L)
+                        }
+                        "back" -> {
+                            a11y.goBack()
+                            history.add("$step. back")
+                            delay(900L)
+                        }
+                        "home" -> {
+                            a11y.goHome()
+                            history.add("$step. home")
+                            delay(1000L)
+                        }
+                        "wait" -> {
+                            history.add("$step. wait")
+                            delay(1500L)
+                        }
+                        "done" -> {
+                            showToast("Done: ${action.reason}")
+                            break
+                        }
+                        else -> {
+                            showToast("Stopped: ${action.reason}")
+                            break
+                        }
+                    }
+                }
             } catch (e: Exception) {
                 showToast("Error: ${e.message}")
+            } finally {
+                setMicState(STATE_IDLE)
             }
         }
     }
 
-    private fun executeAction(a11y: VoiceAccessibilityService, action: AgentAction) {
-        showToast("${action.action}: ${action.reason}")
-        when (action.action) {
-            "tap" -> moveTo(action.x, action.y) {
-                a11y.performTap(action.x, action.y)
+    private suspend fun moveToSuspend(targetX: Float, targetY: Float) {
+        suspendCancellableCoroutine { cont ->
+            moveTo(targetX, targetY) {
+                if (cont.isActive) cont.resume(Unit)
             }
-            "swipe" -> moveTo(action.x, action.y) {
-                a11y.performSwipe(action.x, action.y, action.x2, action.y2)
-            }
-            "back" -> a11y.goBack()
-            "home" -> a11y.goHome()
         }
     }
 
@@ -245,7 +366,7 @@ class MouseOverlayService : Service() {
             val startX = currentX
             val startY = currentY
             ValueAnimator.ofFloat(0f, 1f).apply {
-                duration = 320L
+                duration = 280L
                 addUpdateListener { anim ->
                     val f = anim.animatedValue as Float
                     currentX = startX + (targetX - startX) * f
@@ -267,6 +388,7 @@ class MouseOverlayService : Service() {
     }
 
     override fun onDestroy() {
+        agentJob?.cancel()
         speechRecognizer?.destroy()
         serviceScope.cancel()
         if (::cursorView.isInitialized && cursorView.isAttachedToWindow) {
@@ -310,7 +432,7 @@ class MouseOverlayService : Service() {
     }
 
     private class FloatingMicView(context: Context) : View(context) {
-        var listening: Boolean = false
+        var state: Int = STATE_IDLE
 
         private val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.FILL
@@ -338,7 +460,11 @@ class MouseOverlayService : Service() {
             val cy = h / 2f
             val r = (minOf(w, h) / 2f) - 4f
 
-            bgPaint.color = if (listening) Color.parseColor("#D93025") else Color.parseColor("#3186FF")
+            bgPaint.color = when (state) {
+                STATE_LISTENING -> Color.parseColor("#D93025")
+                STATE_RUNNING -> Color.parseColor("#F9AB00")
+                else -> Color.parseColor("#3186FF")
+            }
             canvas.drawCircle(cx, cy, r, bgPaint)
             canvas.drawCircle(cx, cy, r, ringPaint)
 

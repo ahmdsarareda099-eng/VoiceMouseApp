@@ -4,8 +4,10 @@ import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.GestureDescription
 import android.graphics.Path
 import android.graphics.Rect
+import android.os.Bundle
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
+import kotlin.math.hypot
 
 class VoiceAccessibilityService : AccessibilityService() {
 
@@ -33,7 +35,11 @@ class VoiceAccessibilityService : AccessibilityService() {
         super.onDestroy()
     }
 
-    fun dumpScreenElements(maxItems: Int = 80): String {
+    fun getCurrentPackageName(): String {
+        return rootInActiveWindow?.packageName?.toString() ?: "unknown"
+    }
+
+    fun dumpScreenElements(maxItems: Int = 90): String {
         val root = rootInActiveWindow ?: return "NO_ACTIVE_WINDOW"
         val items = mutableListOf<String>()
         val rect = Rect()
@@ -43,16 +49,23 @@ class VoiceAccessibilityService : AccessibilityService() {
             val label = when {
                 !node.text.isNullOrBlank() -> node.text.toString().trim()
                 !node.contentDescription.isNullOrBlank() -> node.contentDescription.toString().trim()
+                !node.hintText.isNullOrBlank() -> "hint:${node.hintText}"
                 else -> ""
             }
-            if (node.isVisibleToUser && (label.isNotEmpty() || node.isClickable)) {
+            val interesting = node.isVisibleToUser &&
+                (label.isNotEmpty() || node.isClickable || node.isEditable)
+            if (interesting) {
                 node.getBoundsInScreen(rect)
                 if (rect.width() > 0 && rect.height() > 0) {
                     val cx = rect.centerX()
                     val cy = rect.centerY()
-                    val clean = label.replace("\n", " ").take(40)
-                    val flag = if (node.isClickable) "clickable" else "info"
-                    items.add("[$flag] ($cx,$cy) \"$clean\"")
+                    val clean = label.replace("\n", " ").take(45)
+                    val tag = when {
+                        node.isEditable -> "edit"
+                        node.isClickable -> "click"
+                        else -> "info"
+                    }
+                    items.add("[$tag] ($cx,$cy) \"$clean\"")
                 }
             }
             for (i in 0 until node.childCount) {
@@ -65,9 +78,51 @@ class VoiceAccessibilityService : AccessibilityService() {
         return if (items.isEmpty()) "EMPTY_SCREEN" else items.joinToString("\n")
     }
 
+    fun typeText(text: String, targetX: Float? = null, targetY: Float? = null): Boolean {
+        val root = rootInActiveWindow ?: return false
+
+        val focused = root.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)
+        if (focused != null && focused.isEditable) {
+            return applyText(focused, text)
+        }
+
+        val editables = mutableListOf<AccessibilityNodeInfo>()
+        fun collect(node: AccessibilityNodeInfo?) {
+            if (node == null) return
+            if (node.isVisibleToUser && node.isEditable) {
+                editables.add(node)
+            }
+            for (i in 0 until node.childCount) {
+                collect(node.getChild(i))
+            }
+        }
+        collect(root)
+        if (editables.isEmpty()) return false
+
+        val chosen = if (targetX != null && targetY != null && (targetX > 0f || targetY > 0f)) {
+            val r = Rect()
+            editables.minByOrNull { node ->
+                node.getBoundsInScreen(r)
+                hypot((r.centerX() - targetX).toDouble(), (r.centerY() - targetY).toDouble())
+            } ?: editables.first()
+        } else {
+            editables.first()
+        }
+
+        chosen.performAction(AccessibilityNodeInfo.ACTION_FOCUS)
+        return applyText(chosen, text)
+    }
+
+    private fun applyText(node: AccessibilityNodeInfo, text: String): Boolean {
+        val args = Bundle().apply {
+            putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, text)
+        }
+        return node.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args)
+    }
+
     fun performTap(x: Float, y: Float, onComplete: ((Boolean) -> Unit)? = null) {
         val path = Path().apply { moveTo(x, y) }
-        val stroke = GestureDescription.StrokeDescription(path, 0, 60)
+        val stroke = GestureDescription.StrokeDescription(path, 0, 70)
         val gesture = GestureDescription.Builder().addStroke(stroke).build()
         dispatchGesture(gesture, object : GestureResultCallback() {
             override fun onCompleted(gestureDescription: GestureDescription?) {
@@ -101,6 +156,16 @@ class VoiceAccessibilityService : AccessibilityService() {
                 onComplete?.invoke(false)
             }
         }, null)
+    }
+
+    fun scrollDown(width: Int, height: Int, onComplete: ((Boolean) -> Unit)? = null) {
+        val cx = width / 2f
+        performSwipe(cx, height * 0.78f, cx, height * 0.25f, 380, onComplete)
+    }
+
+    fun scrollUp(width: Int, height: Int, onComplete: ((Boolean) -> Unit)? = null) {
+        val cx = width / 2f
+        performSwipe(cx, height * 0.28f, cx, height * 0.78f, 380, onComplete)
     }
 
     fun goBack(): Boolean = performGlobalAction(GLOBAL_ACTION_BACK)
