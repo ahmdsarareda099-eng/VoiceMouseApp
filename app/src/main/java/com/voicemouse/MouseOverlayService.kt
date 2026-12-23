@@ -711,7 +711,7 @@ class MouseOverlayService : Service() {
                         }
                         "wait" -> {
                             history.add("$step. wait")
-                            delay(1200L)
+                            delay(550L)
                         }
                         "done" -> {
                             showStatus("Done", 2400L)

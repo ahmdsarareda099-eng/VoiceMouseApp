@@ -69,8 +69,8 @@ Current app package: $currentPackage
 Previous steps:
 $history
 
-${if (stepNumber <= 2 || currentPackage.contains("launcher", true) || currentPackage.contains("home", true)) "Installed apps (for open_app):
-$installedApps" else "Installed apps: omitted (already inside app)"}
+${if (stepNumber <= 2 || currentPackage.contains("launcher", true) || currentPackage.contains("home", true)) "${if (stepNumber <= 2 || currentPackage.contains("launcher", true) || currentPackage.contains("home", true)) "Installed apps (for open_app):
+$installedApps" else "Installed apps: omitted (already inside app)"}" else "Installed apps: omitted (already inside app)"}
 
 Visible UI elements on screen (text | desc | bounds | clickable | editable):
 $screenElements
@@ -105,6 +105,7 @@ Allowed actions (return ONLY one JSON object, no markdown):
             }))
             put("generationConfig", JSONObject().apply {
                 put("temperature", 0.1)
+                put("maxOutputTokens", 150)
                 put("maxOutputTokens", 150)
                 put("responseMimeType", "application/json")
             })
