@@ -1,5 +1,13 @@
 package com.voicemouse
 
+import android.graphics.Bitmap
+import android.os.Build
+import android.util.Base64
+import android.view.Display
+import java.io.ByteArrayOutputStream
+import kotlin.coroutines.resume
+import kotlinx.coroutines.suspendCancellableCoroutine
+
 import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.GestureDescription
 import android.graphics.Path
@@ -192,4 +200,43 @@ class VoiceAccessibilityService : AccessibilityService() {
         }
         return false
     }
+
+    suspend fun captureScreenBase64(maxWidth: Int = 540, quality: Int = 55): String? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return null
+        return suspendCancellableCoroutine { cont ->
+            try {
+                takeScreenshot(
+                    Display.DEFAULT_DISPLAY,
+                    mainExecutor,
+                    object : TakeScreenshotCallback {
+                        override fun onSuccess(result: ScreenshotResult) {
+                            try {
+                                val hw = Bitmap.wrapHardwareBuffer(result.hardwareBuffer, result.colorSpace)
+                                val bmp = hw?.copy(Bitmap.Config.ARGB_8888, false)
+                                result.hardwareBuffer.close()
+                                if (bmp == null) { cont.resume(null); return }
+                                val scale = if (bmp.width > maxWidth) maxWidth.toFloat() / bmp.width else 1f
+                                val w = (bmp.width * scale).toInt().coerceAtLeast(1)
+                                val h = (bmp.height * scale).toInt().coerceAtLeast(1)
+                                val scaled = Bitmap.createScaledBitmap(bmp, w, h, true)
+                                val out = ByteArrayOutputStream()
+                                scaled.compress(Bitmap.CompressFormat.JPEG, quality, out)
+                                val b64 = Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
+                                bmp.recycle(); if (scaled != bmp) scaled.recycle(); hw.recycle()
+                                cont.resume(b64)
+                            } catch (_: Exception) {
+                                cont.resume(null)
+                            }
+                        }
+                        override fun onFailure(errorCode: Int) {
+                            cont.resume(null)
+                        }
+                    }
+                )
+            } catch (_: Exception) {
+                cont.resume(null)
+            }
+        }
+    }
+
 }

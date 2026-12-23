@@ -54,7 +54,8 @@ object AiAgentClient {
         stepNumber: Int = 1,
         maxSteps: Int = 25,
         history: String = "none",
-        installedApps: String = ""
+        installedApps: String = "",
+        screenshotBase64: String? = null
     ): AgentAction = withContext(Dispatchers.IO) {
         val nowStr = SimpleDateFormat("yyyy-MM-dd HH:mm (EEEE)", Locale.ENGLISH).format(Date())
         val prompt = """
@@ -100,7 +101,14 @@ Allowed actions (return ONLY one JSON object, no markdown):
 
         val payload = JSONObject().apply {
             put("contents", JSONArray().put(JSONObject().apply {
-                put("parts", JSONArray().put(JSONObject().put("text", prompt)))
+                val partsArr = JSONArray().put(JSONObject().put("text", prompt))
+            if (!screenshotBase64.isNullOrBlank()) {
+                partsArr.put(JSONObject().put("inline_data", JSONObject().apply {
+                    put("mime_type", "image/jpeg")
+                    put("data", screenshotBase64)
+                }))
+            }
+            put("parts", partsArr)
             }))
             put("generationConfig", JSONObject().apply {
                 put("temperature", 0.1)

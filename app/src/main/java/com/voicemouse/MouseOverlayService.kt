@@ -640,7 +640,8 @@ class MouseOverlayService : Service() {
                     val pkg = a11y.getCurrentPackageName()
                     val histText = if (history.isEmpty()) "none" else history.joinToString("\n")
 
-                    val action = AiAgentClient.decideAction(
+                    val shotB64 = if (elements.length < 350) a11y.captureScreenBase64() else null
+                val action = AiAgentClient.decideAction(
                         apiKey = apiKey,
                         command = command,
                         screenWidth = dm.widthPixels,
@@ -652,7 +653,8 @@ class MouseOverlayService : Service() {
                         stepNumber = step,
                         maxSteps = MAX_STEPS,
                         history = histText,
-                        installedApps = appsSummary
+                        installedApps = appsSummary,
+                    screenshotBase64 = shotB64
                     )
 
                     val detail = action.appName.ifBlank { action.text }
