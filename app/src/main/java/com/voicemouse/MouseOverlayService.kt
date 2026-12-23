@@ -55,7 +55,7 @@ class MouseOverlayService : Service() {
         var currentY: Float = 600f
             private set
 
-        private const val MAX_STEPS = 15
+        private const val MAX_STEPS = 25
         private const val STATE_IDLE = 0
         private const val STATE_LISTENING = 1
         private const val STATE_RUNNING = 2
@@ -662,13 +662,13 @@ class MouseOverlayService : Service() {
                         "open_app" -> {
                             val ok = launchAppByName(action.appName, apps)
                             history.add("$step. open_app(\"${action.appName}\") -> ${if (ok) "opened" else "not_found"}")
-                            delay(if (ok) 1700L else 500L)
+                            delay(if (ok) 900L else 300L)
                         }
                         "tap" -> {
                             moveToSuspend(action.x, action.y)
                             a11y.performTap(action.x, action.y)
                             history.add("$step. tap(${action.x.toInt()},${action.y.toInt()})")
-                            delay(1200L)
+                            delay(550L)
                         }
                         "type" -> {
                             if (action.x > 0f || action.y > 0f) {
@@ -676,42 +676,42 @@ class MouseOverlayService : Service() {
                             }
                             val ok = a11y.typeText(action.text, action.x, action.y)
                             history.add("$step. type(\"${action.text}\") -> ${if (ok) "ok" else "failed"}")
-                            delay(900L)
+                            delay(400L)
                         }
                         "submit" -> {
                             val ok = a11y.submitFocused()
                             history.add("$step. submit -> ${if (ok) "ok" else "failed"}")
-                            delay(1100L)
+                            delay(600L)
                         }
                         "scroll_down" -> {
                             a11y.scrollDown(dm.widthPixels, dm.heightPixels)
                             history.add("$step. scroll_down")
-                            delay(1000L)
+                            delay(500L)
                         }
                         "scroll_up" -> {
                             a11y.scrollUp(dm.widthPixels, dm.heightPixels)
                             history.add("$step. scroll_up")
-                            delay(1000L)
+                            delay(500L)
                         }
                         "swipe" -> {
                             moveToSuspend(action.x, action.y)
                             a11y.performSwipe(action.x, action.y, action.x2, action.y2)
                             history.add("$step. swipe")
-                            delay(1100L)
+                            delay(600L)
                         }
                         "back" -> {
                             a11y.goBack()
                             history.add("$step. back")
-                            delay(900L)
+                            delay(400L)
                         }
                         "home" -> {
                             a11y.goHome()
                             history.add("$step. home")
-                            delay(1000L)
+                            delay(500L)
                         }
                         "wait" -> {
                             history.add("$step. wait")
-                            delay(1500L)
+                            delay(1200L)
                         }
                         "done" -> {
                             showStatus("Done", 2400L)
