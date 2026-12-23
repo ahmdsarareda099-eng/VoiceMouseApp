@@ -55,7 +55,7 @@ class MouseOverlayService : Service() {
         var currentY: Float = 600f
             private set
 
-        private const val MAX_STEPS = 8
+        private const val MAX_STEPS = 15
         private const val STATE_IDLE = 0
         private const val STATE_LISTENING = 1
         private const val STATE_RUNNING = 2

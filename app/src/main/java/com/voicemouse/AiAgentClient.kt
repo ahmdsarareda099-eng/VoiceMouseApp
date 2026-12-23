@@ -1,6 +1,7 @@
 package com.voicemouse
 
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -26,8 +27,12 @@ object AiAgentClient {
     private val MODELS = listOf(
         "gemini-3.5-flash-lite",
         "gemini-3.1-flash-lite",
-        "gemini-3.8-flash"
+        "gemini-3.8-flash",
+        "gemini-3.6-flash"
     )
+
+    @Volatile var lastModelUsed: String = ""
+    @Volatile var lastError: String = ""
 
     private val client = OkHttpClient.Builder()
         .connectTimeout(15, TimeUnit.SECONDS)
@@ -44,106 +49,129 @@ object AiAgentClient {
         screenElements: String,
         currentPackage: String = "unknown",
         stepNumber: Int = 1,
-        maxSteps: Int = 8,
+        maxSteps: Int = 15,
         history: String = "none",
         installedApps: String = ""
     ): AgentAction = withContext(Dispatchers.IO) {
         val prompt = """
-You are an autonomous Android agent controlling the phone step by step.
-User goal (may be in Arabic or English): "$command"
+You are a reliable autonomous Android agent executing complex multi-step user goals one step at a time.
+
+User goal (Arabic or English): "$command"
 Step: $stepNumber / $maxSteps
 Screen size: ${screenWidth}x${screenHeight}
-Current cursor: (${cursorX},${cursorY})
+Current cursor: ($cursorX,$cursorY)
 Current app package: $currentPackage
 Previous steps:
 $history
 
-Installed apps (use exact label for open_app):
+Installed apps (for open_app):
 $installedApps
 
-Visible UI elements ([edit] = text input, [click] = clickable, [info] = text):
+Visible UI elements on screen (text | desc | bounds | clickable | editable):
 $screenElements
 
-Available actions:
-- open_app: launch an app directly by appName (PREFERRED over searching app drawer)
-- tap: click at (x, y)
-- type: enter text into an [edit] field near (x, y)
-- submit: press keyboard Enter/Search on focused input after typing
-- scroll_down: scroll screen down
-- scroll_up: scroll screen up
-- swipe: swipe from (x, y) to (x2, y2)
-- back: press Android back
-- home: go to home screen
-- wait: wait for app/screen to load
-- done: goal is visibly completed
+Strict planning rules:
+1. Break complex goals into small concrete steps and execute ONLY the single best next step now.
+2. Check Previous steps carefully. If a tap/action did NOT advance the goal or change the screen, DO NOT repeat the exact same coordinates. Try scrolling, tapping a different element, pressing back, or using open_app.
+3. Prefer open_app to jump directly into an app by name instead of hunting on the home screen.
+4. For typing into a search bar or input field, use action "type" with the field coordinates (x,y) and exact "text" (preserve Arabic/English exactly as the user wants). Follow with "submit" if needed to trigger search/send.
+5. Do NOT mark "done" until the screen elements confirm the user's goal is actually complete.
+6. Never guess risky irreversible actions (sending money, deleting files, publishing). If unsure, explain in "reason" and return "done".
 
-Rules:
-- If the user asks to open an app and it is not open yet, use open_app with the matching installed app label.
-- After typing a search query, use "submit" if no visible Send/Search button is obvious.
-- Use "done" ONLY when the entire user goal is finished.
-
-Return ONLY valid JSON:
-{"action":"open_app|tap|type|submit|scroll_down|scroll_up|swipe|back|home|wait|done","x":0,"y":0,"x2":0,"y2":0,"text":"","appName":"","reason":"short reason"}
+Allowed actions (return ONLY one JSON object, no markdown):
+{"action":"open_app","appName":"exact app name","reason":"short reason"}
+{"action":"tap","x":540,"y":1200,"reason":"short reason"}
+{"action":"type","x":540,"y":300,"text":"text to type","reason":"short reason"}
+{"action":"submit","reason":"press IME search/enter"}
+{"action":"scroll_down","reason":"reveal more items"}
+{"action":"scroll_up","reason":"scroll back up"}
+{"action":"swipe","x":540,"y":1600,"x2":540,"y2":400,"reason":"short reason"}
+{"action":"back","reason":"go back"}
+{"action":"home","reason":"go home"}
+{"action":"wait","reason":"wait for loading"}
+{"action":"done","reason":"final status summary"}
 """.trimIndent()
 
         val payload = JSONObject().apply {
-            put("contents", JSONArray().put(
-                JSONObject().put("parts", JSONArray().put(
-                    JSONObject().put("text", prompt)
-                ))
-            ))
+            put("contents", JSONArray().put(JSONObject().apply {
+                put("parts", JSONArray().put(JSONObject().put("text", prompt)))
+            }))
             put("generationConfig", JSONObject().apply {
-                put("responseMimeType", "application/json")
                 put("temperature", 0.1)
+                put("responseMimeType", "application/json")
             })
-        }
+        }.toString().toRequestBody("application/json".toMediaType())
 
-        val jsonMedia = "application/json; charset=utf-8".toMediaType()
-        var lastError = "No model responded"
-
-        for (model in MODELS) {
-            try {
-                val url = "https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent?key=$apiKey"
-                val body = payload.toString().toRequestBody(jsonMedia)
-                val request = Request.Builder().url(url).post(body).build()
-
-                client.newCall(request).execute().use { response ->
-                    val raw = response.body?.string() ?: ""
-                    if (!response.isSuccessful) {
-                        lastError = "$model HTTP ${response.code}"
-                        if (response.code == 503 || response.code == 429 || response.code == 404) {
-                            return@use
+        var errMsg = "No response"
+        for (attempt in 0..1) {
+            for (model in MODELS) {
+                try {
+                    val url = "https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent?key=$apiKey"
+                    val req = Request.Builder().url(url).post(payload).build()
+                    client.newCall(req).execute().use { resp ->
+                        val body = resp.body?.string().orEmpty()
+                        if (resp.isSuccessful) {
+                            val raw = extractModelText(body)
+                            val parsed = parseAction(raw)
+                            if (parsed != null) {
+                                lastModelUsed = model
+                                lastError = ""
+                                return@withContext parsed
+                            }
+                            errMsg = "Invalid JSON from $model"
+                        } else {
+                            errMsg = "$model HTTP${resp.code}"
+                            if (resp.code == 400 || resp.code == 401 || resp.code == 403) {
+                                lastError = errMsg
+                                return@withContext AgentAction("done", reason = "API Error $errMsg")
+                            }
                         }
-                        return@withContext AgentAction("done", reason = lastError)
                     }
-
-                    val root = JSONObject(raw)
-                    val text = root
-                        .getJSONArray("candidates")
-                        .getJSONObject(0)
-                        .getJSONObject("content")
-                        .getJSONArray("parts")
-                        .getJSONObject(0)
-                        .getString("text")
-
-                    val result = JSONObject(text)
-                    val why = result.optString("reason", "")
-                    return@withContext AgentAction(
-                        action = result.optString("action", "done"),
-                        x = result.optDouble("x", 0.0).toFloat(),
-                        y = result.optDouble("y", 0.0).toFloat(),
-                        x2 = result.optDouble("x2", 0.0).toFloat(),
-                        y2 = result.optDouble("y2", 0.0).toFloat(),
-                        text = result.optString("text", ""),
-                        appName = result.optString("appName", ""),
-                        reason = "[$model] $why"
-                    )
+                } catch (e: Exception) {
+                    errMsg = "$model:${e.message ?: "network error"}"
                 }
-            } catch (e: Exception) {
-                lastError = "$model error: ${e.message}"
             }
+            if (attempt == 0) delay(900)
         }
+        lastError = errMsg
+        AgentAction("done", reason = "AI unavailable ($errMsg)")
+    }
 
-        AgentAction("done", reason = lastError)
+    private fun extractModelText(body: String): String {
+        val root = JSONObject(body)
+        val candidates = root.optJSONArray("candidates") ?: return ""
+        if (candidates.length() == 0) return ""
+        val content = candidates.getJSONObject(0).optJSONObject("content") ?: return ""
+        val parts = content.optJSONArray("parts") ?: return ""
+        if (parts.length() == 0) return ""
+        return parts.getJSONObject(0).optString("text", "")
+    }
+
+    private fun parseAction(raw: String): AgentAction? {
+        val cleaned = raw.trim()
+            .removePrefix("```json")
+            .removePrefix("```")
+            .removeSuffix("```")
+            .trim()
+        val start = cleaned.indexOf('{')
+        val end = cleaned.lastIndexOf('}')
+        if (start == -1 || end <= start) return null
+        return try {
+            val j = JSONObject(cleaned.substring(start, end + 1))
+            val act = j.optString("action", "").trim().lowercase()
+            if (act.isEmpty()) return null
+            AgentAction(
+                action = act,
+                x = j.optDouble("x", 0.0).toFloat(),
+                y = j.optDouble("y", 0.0).toFloat(),
+                x2 = j.optDouble("x2", 0.0).toFloat(),
+                y2 = j.optDouble("y2", 0.0).toFloat(),
+                text = j.optString("text", ""),
+                appName = j.optString("appName", ""),
+                reason = j.optString("reason", "")
+            )
+        } catch (_: Exception) {
+            null
+        }
     }
 }
