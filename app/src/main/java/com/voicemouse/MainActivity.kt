@@ -1,228 +1,224 @@
 package com.voicemouse
 
 import android.Manifest
+import android.animation.ObjectAnimator
+import android.animation.ValueAnimator
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.PowerManager
 import android.provider.Settings
+import android.text.InputType
 import android.text.TextUtils
-import android.widget.Button
-import android.widget.EditText
-import android.widget.LinearLayout
-import android.widget.TextView
-import android.widget.Toast
+import android.view.View
+import android.widget.*
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.SwitchCompat
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import com.google.android.material.bottomnavigation.BottomNavigationView
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import java.util.concurrent.TimeUnit
 
 class MainActivity : AppCompatActivity() {
 
-    private lateinit var tvStatus: TextView
-    private lateinit var btnStart: Button
-    private lateinit var btnStop: Button
-    private lateinit var switchAlwaysOn: SwitchCompat
-    private lateinit var tvApiStatus: TextView
-    private lateinit var tileAccessibility: LinearLayout
-    private lateinit var tvPermAccState: TextView
-    private lateinit var tileOverlay: LinearLayout
-    private lateinit var tvPermOvState: TextView
-    private lateinit var tileMic: LinearLayout
-    private lateinit var tvPermMicState: TextView
-    private lateinit var tileNotif: LinearLayout
-    private lateinit var tvPermNotifState: TextView
-    private lateinit var tileBattery: LinearLayout
-    private lateinit var tvPermBatState: TextView
+    private val prefs by lazy { getSharedPreferences("voicemouse_prefs", Context.MODE_PRIVATE) }
+    private val httpClient by lazy {
+        OkHttpClient.Builder().connectTimeout(15, TimeUnit.SECONDS).readTimeout(20, TimeUnit.SECONDS).build()
+    }
+    private lateinit var pageHome: View
+    private lateinit var pageSettings: View
+    private lateinit var pageAbout: View
+    private lateinit var cardHero: LinearLayout
+    private lateinit var statusDot: View
+    private lateinit var tvServiceStatus: TextView
+    private lateinit var tvQuickAlwaysOn: TextView
+    private lateinit var tvQuickAiKey: TextView
+    private lateinit var btnPermAcc: Button
+    private lateinit var btnPermOv: Button
+    private lateinit var btnPermMic: Button
+    private lateinit var btnPermNotif: Button
     private lateinit var etApiKey: EditText
-    private lateinit var btnSaveKey: Button
+    private lateinit var btnTestApi: Button
+    private lateinit var progressApiTest: ProgressBar
+    private lateinit var tvApiTestStatus: TextView
+    private lateinit var switchAlwaysOn: SwitchCompat
+    private lateinit var btnPermBat: Button
+    private var pulseAnimator: ObjectAnimator? = null
+    private var keyVisible = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
-        tvStatus = findViewById(R.id.tvStatus)
-        btnStart = findViewById(R.id.btnStart)
-        btnStop = findViewById(R.id.btnStop)
-        switchAlwaysOn = findViewById(R.id.switchAlwaysOn)
-        tvApiStatus = findViewById(R.id.tvApiStatus)
-        tileAccessibility = findViewById(R.id.tileAccessibility)
-        tvPermAccState = findViewById(R.id.tvPermAccState)
-        tileOverlay = findViewById(R.id.tileOverlay)
-        tvPermOvState = findViewById(R.id.tvPermOvState)
-        tileMic = findViewById(R.id.tileMic)
-        tvPermMicState = findViewById(R.id.tvPermMicState)
-        tileNotif = findViewById(R.id.tileNotif)
-        tvPermNotifState = findViewById(R.id.tvPermNotifState)
-        tileBattery = findViewById(R.id.tileBattery)
-        tvPermBatState = findViewById(R.id.tvPermBatState)
+        pageHome = findViewById(R.id.pageHome)
+        pageSettings = findViewById(R.id.pageSettings)
+        pageAbout = findViewById(R.id.pageAbout)
+        cardHero = findViewById(R.id.cardHero)
+        statusDot = findViewById(R.id.statusDot)
+        tvServiceStatus = findViewById(R.id.tvServiceStatus)
+        tvQuickAlwaysOn = findViewById(R.id.tvQuickAlwaysOn)
+        tvQuickAiKey = findViewById(R.id.tvQuickAiKey)
+        btnPermAcc = findViewById(R.id.btnPermAcc)
+        btnPermOv = findViewById(R.id.btnPermOv)
+        btnPermMic = findViewById(R.id.btnPermMic)
+        btnPermNotif = findViewById(R.id.btnPermNotif)
         etApiKey = findViewById(R.id.etApiKey)
-        btnSaveKey = findViewById(R.id.btnSaveKey)
+        btnTestApi = findViewById(R.id.btnTestApi)
+        progressApiTest = findViewById(R.id.progressApiTest)
+        tvApiTestStatus = findViewById(R.id.tvApiTestStatus)
+        switchAlwaysOn = findViewById(R.id.switchAlwaysOn)
+        btnPermBat = findViewById(R.id.btnPermBat)
 
-        val prefs = getSharedPreferences("voicemouse_prefs", Context.MODE_PRIVATE)
         etApiKey.setText(prefs.getString("api_key", ""))
-        switchAlwaysOn.isChecked = prefs.getBoolean("always_on", false)
+        switchAlwaysOn.isChecked = prefs.getBoolean("always_listen", false)
+
+        findViewById<BottomNavigationView>(R.id.bottomNav).setOnItemSelectedListener { item ->
+            pageHome.visibility = if (item.itemId == R.id.nav_home) View.VISIBLE else View.GONE
+            pageSettings.visibility = if (item.itemId == R.id.nav_settings) View.VISIBLE else View.GONE
+            pageAbout.visibility = if (item.itemId == R.id.nav_about) View.VISIBLE else View.GONE
+            refreshAll(); true
+        }
+
+        findViewById<Button>(R.id.btnStart).setOnClickListener {
+            if (!Settings.canDrawOverlays(this)) { toast(R.string.toast_overlay_needed); return@setOnClickListener }
+            if (!hasMic()) { toast(R.string.toast_mic_needed); return@setOnClickListener }
+            startOverlay(); prefs.edit().putBoolean("service_running", true).apply()
+            toast(R.string.toast_service_started); refreshAll()
+        }
+
+        findViewById<Button>(R.id.btnStop).setOnClickListener {
+            stopService(Intent(this, MouseOverlayService::class.java))
+            prefs.edit().putBoolean("service_running", false).apply()
+            toast(R.string.toast_service_stopped); refreshAll()
+        }
 
         switchAlwaysOn.setOnCheckedChangeListener { _, isChecked ->
-            prefs.edit().putBoolean("always_on", isChecked).apply()
+            prefs.edit().putBoolean("always_listen", isChecked).apply()
+            if (prefs.getBoolean("service_running", false) && Settings.canDrawOverlays(this) && hasMic()) startOverlay()
+            refreshQuick()
         }
 
-        btnSaveKey.setOnClickListener {
-            val key = etApiKey.text.toString().trim()
-            if (key.isEmpty()) {
-                Toast.makeText(this, getString(R.string.toast_key_empty), Toast.LENGTH_SHORT).show()
-            } else {
-                prefs.edit().putString("api_key", key).apply()
-                Toast.makeText(this, getString(R.string.toast_key_saved), Toast.LENGTH_SHORT).show()
-                refreshApiBadge()
-            }
+        findViewById<ImageButton>(R.id.btnToggleKey).setOnClickListener {
+            keyVisible = !keyVisible
+            etApiKey.inputType = if (keyVisible) InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
+                else InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+            etApiKey.setSelection(etApiKey.text.length)
         }
 
-        tileAccessibility.setOnClickListener {
-            startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+        findViewById<Button>(R.id.btnSaveKey).setOnClickListener {
+            val k = etApiKey.text.toString().trim()
+            if (k.isEmpty()) toast(R.string.toast_key_empty)
+            else { prefs.edit().putString("api_key", k).apply(); toast(R.string.toast_key_saved); refreshQuick() }
         }
 
-        tileOverlay.setOnClickListener {
-            val intent = Intent(
-                Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                Uri.parse("package:$packageName")
-            )
-            startActivity(intent)
+        btnTestApi.setOnClickListener {
+            val k = etApiKey.text.toString().trim().ifEmpty { prefs.getString("api_key", "") ?: "" }
+            if (k.isEmpty()) { toast(R.string.toast_key_empty); return@setOnClickListener }
+            testGemini(k)
         }
 
-        tileMic.setOnClickListener {
-            ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.RECORD_AUDIO), 101)
+        btnPermAcc.setOnClickListener { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
+        btnPermOv.setOnClickListener { startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName"))) }
+        btnPermMic.setOnClickListener { ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.RECORD_AUDIO), 101) }
+        btnPermNotif.setOnClickListener { if (Build.VERSION.SDK_INT >= 33) ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.POST_NOTIFICATIONS), 102) }
+        btnPermBat.setOnClickListener {
+            try { startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) }
+            catch (_: Exception) { startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))) }
         }
+    }
 
-        tileNotif.setOnClickListener {
-            if (Build.VERSION.SDK_INT >= 33) {
-                ActivityCompat.requestPermissions(
-                    this,
-                    arrayOf(Manifest.permission.POST_NOTIFICATIONS),
-                    102
-                )
-            }
-        }
+    override fun onResume() { super.onResume(); refreshAll() }
+    override fun onDestroy() { pulseAnimator?.cancel(); super.onDestroy() }
+    private fun toast(id: Int) = Toast.makeText(this, getString(id), Toast.LENGTH_SHORT).show()
+    private fun startOverlay() {
+        val i = Intent(this, MouseOverlayService::class.java)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(i) else startService(i)
+    }
 
-        tileBattery.setOnClickListener {
+    private fun testGemini(key: String) {
+        progressApiTest.visibility = View.VISIBLE; btnTestApi.isEnabled = false
+        tvApiTestStatus.text = getString(R.string.status_ai_testing)
+        tvApiTestStatus.setTextColor(Color.parseColor("#398BEB"))
+        Thread {
+            var ok = false; var code = 0
             try {
-                startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
-            } catch (_: Exception) {
-                startActivity(
-                    Intent(
-                        Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                        Uri.parse("package:$packageName")
-                    )
-                )
+                val url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=$key"
+                val body = """{"contents":[{"parts":[{"text":"ping"}]}]}""".toRequestBody("application/json".toMediaType())
+                httpClient.newCall(Request.Builder().url(url).post(body).build()).execute().use { r -> code = r.code; ok = r.isSuccessful }
+            } catch (_: Exception) { ok = false }
+            runOnUiThread {
+                progressApiTest.visibility = View.GONE; btnTestApi.isEnabled = true
+                tvApiTestStatus.text = if (ok) getString(R.string.status_ai_ok) else getString(R.string.status_ai_fail) + if (code > 0) " (HTTP $code)" else ""
+                tvApiTestStatus.setTextColor(Color.parseColor(if (ok) "#42C982" else "#F07878"))
+            }
+        }.start()
+    }
+
+    private fun refreshAll() {
+        val accOk = isAccOn(); val ovOk = Settings.canDrawOverlays(this); val micOk = hasMic()
+        val notifOk = Build.VERSION.SDK_INT < 33 || ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+        val batOk = (getSystemService(Context.POWER_SERVICE) as PowerManager).isIgnoringBatteryOptimizations(packageName)
+        stylePerm(btnPermAcc, accOk, R.string.btn_enable); stylePerm(btnPermOv, ovOk, R.string.btn_enable)
+        stylePerm(btnPermMic, micOk, R.string.btn_enable); stylePerm(btnPermNotif, notifOk, R.string.btn_enable)
+        stylePerm(btnPermBat, batOk, R.string.btn_open_settings)
+
+        val dot = statusDot.background as? GradientDrawable
+        when {
+            prefs.getBoolean("service_running", false) -> {
+                cardHero.setBackgroundResource(R.drawable.bg_vm_hero_active)
+                tvServiceStatus.text = getString(R.string.status_running)
+                tvServiceStatus.setTextColor(Color.parseColor("#42C982"))
+                dot?.setColor(Color.parseColor("#42C982"))
+                if (pulseAnimator?.isRunning != true) pulseAnimator = ObjectAnimator.ofFloat(statusDot, View.ALPHA, 1f, 0.25f).apply {
+                    duration = 900; repeatMode = ValueAnimator.REVERSE; repeatCount = ValueAnimator.INFINITE; start()
+                }
+            }
+            accOk && ovOk && micOk -> {
+                cardHero.setBackgroundResource(R.drawable.bg_vm_hero_idle)
+                tvServiceStatus.text = getString(R.string.status_ready)
+                tvServiceStatus.setTextColor(Color.parseColor("#398BEB"))
+                dot?.setColor(Color.parseColor("#398BEB")); pulseAnimator?.cancel(); statusDot.alpha = 1f
+            }
+            else -> {
+                cardHero.setBackgroundResource(R.drawable.bg_vm_hero_idle)
+                tvServiceStatus.text = getString(R.string.status_perm_needed)
+                tvServiceStatus.setTextColor(Color.parseColor("#F0A64B"))
+                dot?.setColor(Color.parseColor("#F0A64B")); pulseAnimator?.cancel(); statusDot.alpha = 1f
             }
         }
-
-        btnStart.setOnClickListener {
-            if (!Settings.canDrawOverlays(this)) {
-                Toast.makeText(this, getString(R.string.toast_overlay_needed), Toast.LENGTH_SHORT).show()
-                return@setOnClickListener
-            }
-            if (!hasMicPermission()) {
-                Toast.makeText(this, getString(R.string.toast_mic_needed), Toast.LENGTH_SHORT).show()
-                return@setOnClickListener
-            }
-            val serviceIntent = Intent(this, MouseOverlayService::class.java)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                startForegroundService(serviceIntent)
-            } else {
-                startService(serviceIntent)
-            }
-            Toast.makeText(this, getString(R.string.toast_service_started), Toast.LENGTH_SHORT).show()
-        }
-
-        btnStop.setOnClickListener {
-            stopService(Intent(this, MouseOverlayService::class.java))
-            Toast.makeText(this, getString(R.string.toast_service_stopped), Toast.LENGTH_SHORT).show()
-        }
+        refreshQuick()
     }
 
-    override fun onResume() {
-        super.onResume()
-        refreshPermissionStatus()
-        refreshApiBadge()
+    private fun refreshQuick() {
+        val on = prefs.getBoolean("always_listen", false)
+        tvQuickAlwaysOn.text = getString(if (on) R.string.state_on else R.string.state_off)
+        tvQuickAlwaysOn.setTextColor(Color.parseColor(if (on) "#42C982" else "#9AA4B2"))
+        val hk = !prefs.getString("api_key", "").isNullOrBlank()
+        tvQuickAiKey.text = getString(if (hk) R.string.state_saved else R.string.state_missing)
+        tvQuickAiKey.setTextColor(Color.parseColor(if (hk) "#42C982" else "#F0A64B"))
     }
 
-    private fun refreshApiBadge() {
-        val prefs = getSharedPreferences("voicemouse_prefs", Context.MODE_PRIVATE)
-        val hasKey = !prefs.getString("api_key", "").isNullOrBlank()
-        if (hasKey) {
-            tvApiStatus.text = getString(R.string.api_state_saved)
-            tvApiStatus.setTextColor(Color.parseColor("#22C55E"))
-        } else {
-            tvApiStatus.text = getString(R.string.api_state_missing)
-            tvApiStatus.setTextColor(Color.parseColor("#FBBF24"))
-        }
+    private fun stylePerm(b: Button, ok: Boolean, res: Int) {
+        b.text = getString(if (ok) R.string.btn_enabled else res)
+        b.setTextColor(Color.parseColor(if (ok) "#42C982" else "#F0A64B"))
+        b.setBackgroundResource(if (ok) R.drawable.bg_vm_pill_ok else R.drawable.bg_vm_pill_warn)
     }
 
-    private fun refreshPermissionStatus() {
-        val accOk = isAccessibilityEnabled()
-        val ovOk = Settings.canDrawOverlays(this)
-        val micOk = hasMicPermission()
-        val notifOk = if (Build.VERSION.SDK_INT >= 33) {
-            ContextCompat.checkSelfPermission(
-                this,
-                Manifest.permission.POST_NOTIFICATIONS
-            ) == PackageManager.PERMISSION_GRANTED
-        } else true
-        val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
-        val batOk = pm.isIgnoringBatteryOptimizations(packageName)
-
-        styleTile(tileAccessibility, tvPermAccState, accOk)
-        styleTile(tileOverlay, tvPermOvState, ovOk)
-        styleTile(tileMic, tvPermMicState, micOk)
-        styleTile(tileNotif, tvPermNotifState, notifOk)
-        styleTile(tileBattery, tvPermBatState, batOk)
-
-        if (accOk && ovOk && micOk) {
-            tvStatus.text = getString(R.string.status_ready)
-            tvStatus.setTextColor(Color.parseColor("#22C55E"))
-        } else {
-            tvStatus.text = getString(R.string.status_missing)
-            tvStatus.setTextColor(Color.parseColor("#FBBF24"))
-        }
-    }
-
-    private fun styleTile(tile: LinearLayout, state: TextView, granted: Boolean) {
-        if (granted) {
-            tile.setBackgroundResource(R.drawable.bg_tile_on)
-            state.text = getString(R.string.btn_enabled)
-            state.setTextColor(Color.parseColor("#22C55E"))
-        } else {
-            tile.setBackgroundResource(R.drawable.bg_tile_off)
-            state.text = getString(R.string.btn_enable)
-            state.setTextColor(Color.parseColor("#A1A1AA"))
-        }
-    }
-
-    private fun hasMicPermission(): Boolean {
-        return ContextCompat.checkSelfPermission(
-            this,
-            Manifest.permission.RECORD_AUDIO
-        ) == PackageManager.PERMISSION_GRANTED
-    }
-
-    private fun isAccessibilityEnabled(): Boolean {
-        val enabledServices = Settings.Secure.getString(
-            contentResolver,
-            Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES
-        ) ?: return false
-        val splitter = TextUtils.SimpleStringSplitter(':')
-        splitter.setString(enabledServices)
-        val expected = "$packageName/${VoiceAccessibilityService::class.java.name}"
-        while (splitter.hasNext()) {
-            if (splitter.next().equals(expected, ignoreCase = true)) {
-                return true
-            }
-        }
+    private fun hasMic() = ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+    private fun isAccOn(): Boolean {
+        val s = Settings.Secure.getString(contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES) ?: return false
+        val sp = TextUtils.SimpleStringSplitter(':').apply { setString(s) }
+        val ex = "$packageName/${VoiceAccessibilityService::class.java.name}"
+        while (sp.hasNext()) if (sp.next().equals(ex, true)) return true
         return false
     }
 }

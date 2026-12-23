@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent" android:fillViewport="true">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="18dp">
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/nav_about" android:textColor="@color/vm_text_primary" android:textSize="22sp" android:textStyle="bold" android:layout_marginBottom="16dp" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:background="@drawable/bg_vm_hero_idle" android:orientation="vertical" android:gravity="center" android:padding="24dp" android:layout_marginBottom="14dp">
+            <ImageView android:layout_width="76dp" android:layout_height="76dp" android:src="@mipmap/ic_launcher" android:contentDescription="@string/app_name" />
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/app_name" android:textColor="@color/vm_text_primary" android:textSize="22sp" android:textStyle="bold" android:layout_marginTop="12dp" />
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/version_badge" android:textColor="@color/vm_primary" android:textSize="12sp" android:textStyle="bold" android:background="@drawable/bg_vm_btn_subtle" android:paddingStart="12dp" android:paddingEnd="12dp" android:paddingTop="4dp" android:paddingBottom="4dp" android:layout_marginTop="8dp" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/about_desc" android:textColor="@color/vm_text_secondary" android:textSize="13sp" android:gravity="center" android:lineSpacingExtra="4dp" android:layout_marginTop="14dp" />
+        </LinearLayout>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:background="@drawable/bg_vm_card" android:orientation="vertical" android:padding="18dp" android:layout_marginBottom="18dp">
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/about_features_title" android:textColor="@color/vm_text_primary" android:textSize="15sp" android:textStyle="bold" android:layout_marginBottom="10dp" />
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/about_feat_1" android:textColor="@color/vm_text_secondary" android:textSize="13sp" android:layout_marginBottom="8dp" />
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/about_feat_2" android:textColor="@color/vm_text_secondary" android:textSize="13sp" android:layout_marginBottom="8dp" />
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/about_feat_3" android:textColor="@color/vm_text_secondary" android:textSize="13sp" android:layout_marginBottom="8dp" />
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/about_feat_4" android:textColor="@color/vm_text_secondary" android:textSize="13sp" />
+        </LinearLayout>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:background="@drawable/bg_vm_card" android:orientation="vertical" android:gravity="center" android:layoutDirection="ltr" android:padding="18dp">
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/footer_credit" android:textColor="@color/vm_text_primary" android:textSize="15sp" android:textStyle="bold" android:letterSpacing="0.04" />
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/footer_rights" android:textColor="@color/vm_text_muted" android:textSize="12sp" android:layout_marginTop="4dp" />
+        </LinearLayout>
+    </LinearLayout>
+</ScrollView>

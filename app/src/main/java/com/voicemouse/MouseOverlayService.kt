@@ -108,6 +108,7 @@ class MouseOverlayService : Service() {
 
     override fun onCreate() {
         super.onCreate()
+        getSharedPreferences("voicemouse_prefs", MODE_PRIVATE).edit().putBoolean("service_running", true).apply()
         instance = this
         startAsForeground()
 
@@ -784,6 +785,7 @@ class MouseOverlayService : Service() {
         if (instance === this) {
             instance = null
         }
+        getSharedPreferences("voicemouse_prefs", MODE_PRIVATE).edit().putBoolean("service_running", false).apply()
         super.onDestroy()
     }
 
