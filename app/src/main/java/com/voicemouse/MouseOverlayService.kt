@@ -470,7 +470,7 @@ class MouseOverlayService : Service() {
                 override fun onError(error: Int) {
                     awaitingCommandAfterWake = false
                     setMicState(STATE_IDLE)
-                    if (error == 11 || error == 8) { mainHandler.postDelayed({ startCommandListening() }, 650L); return } else { showStatus("Speech error ($error)", 2000L) }
+                    if (error == 11 || error == 8) { mainHandler.postDelayed({ startCommandListening() }, 650L); return } else { if (error == 11 || error == 8) { mainHandler.postDelayed({ startCommandListening() }, 650L); return } else { showStatus("Speech error ($error)", 2000L) } }
                     if (alwaysListenEnabled) scheduleWakeRestart(800L)
                 }
                 override fun onResults(results: Bundle?) {
