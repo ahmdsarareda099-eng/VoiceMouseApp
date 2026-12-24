@@ -26,6 +26,9 @@ data class AgentAction(
 )
 
 object AiAgentClient {
+    @Volatile private var lastW = 1080f
+    @Volatile private var lastH = 2400f
+
 
     private val MODELS = listOf(
         "gemini-3.5-flash-lite",
@@ -57,13 +60,16 @@ object AiAgentClient {
         installedApps: String = "",
         screenshotBase64: String? = null
     ): AgentAction = withContext(Dispatchers.IO) {
+        lastW = screenWidth.toFloat()
+        lastH = screenHeight.toFloat()
+
         val nowStr = SimpleDateFormat("yyyy-MM-dd HH:mm (EEEE)", Locale.ENGLISH).format(Date())
         val prompt = """
 You are a reliable autonomous Android agent executing complex multi-step user goals one step at a time.
 
 User goal (Arabic or English): "$command"
 Step: $stepNumber / $maxSteps
-Orientation: ${if (screenWidth > screenHeight) "LANDSCAPE" else "PORTRAIT"}.\nScreen size: ${screenWidth}x${screenHeight}
+Orientation: ${if (screenWidth > screenHeight) "LANDSCAPE" else "PORTRAIT"}.\nScreen size: ${screenWidth}x${screenHeight}${if (!screenshotBase64.isNullOrBlank()) "\nVISION MODE: When choosing (x,y) from the attached screenshot image (not Screen elements), return normalized 0..1000 coords (x: 0=left..1000=right, y: 0=top..1000=bottom) and set \"norm\": true in JSON." else ""}
 Current cursor: ($cursorX,$cursorY)
 Current local time: $nowStr
 Current app package: $currentPackage
@@ -177,12 +183,15 @@ Allowed actions (return ONLY one JSON object, no markdown):
             val j = JSONObject(cleaned.substring(start, end + 1))
             val act = j.optString("action", "").trim().lowercase()
             if (act.isEmpty()) return null
+            val isNorm = j.optBoolean("norm", false)
+            fun nx(k: String): Float { val v = j.optDouble(k, 0.0).toFloat(); return if (isNorm && v in 0f..1000f) (v / 1000f) * lastW else v }
+            fun ny(k: String): Float { val v = j.optDouble(k, 0.0).toFloat(); return if (isNorm && v in 0f..1000f) (v / 1000f) * lastH else v }
             AgentAction(
                 action = act,
-                x = j.optDouble("x", 0.0).toFloat(),
-                y = j.optDouble("y", 0.0).toFloat(),
-                x2 = j.optDouble("x2", 0.0).toFloat(),
-                y2 = j.optDouble("y2", 0.0).toFloat(),
+                x = nx("x"),
+                y = ny("y"),
+                x2 = nx("x2"),
+                y2 = ny("y2"),
                 text = j.optString("text", ""),
                 appName = j.optString("appName", ""),
                 reason = j.optString("reason", "")
