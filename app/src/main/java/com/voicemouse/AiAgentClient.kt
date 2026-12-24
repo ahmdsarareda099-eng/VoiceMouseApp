@@ -63,7 +63,7 @@ You are a reliable autonomous Android agent executing complex multi-step user go
 
 User goal (Arabic or English): "$command"
 Step: $stepNumber / $maxSteps
-Screen size: ${screenWidth}x${screenHeight}
+Orientation: ${if (screenWidth > screenHeight) "LANDSCAPE" else "PORTRAIT"}.\nScreen size: ${screenWidth}x${screenHeight}
 Current cursor: ($cursorX,$cursorY)
 Current local time: $nowStr
 Current app package: $currentPackage

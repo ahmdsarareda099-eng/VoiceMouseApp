@@ -648,8 +648,8 @@ class MouseOverlayService : Service() {
                 val action = AiAgentClient.decideAction(
                         apiKey = apiKey,
                         command = command,
-                        screenWidth = dm.widthPixels,
-                        screenHeight = dm.heightPixels,
+                        screenWidth = android.util.DisplayMetrics().also { windowManager.defaultDisplay.getRealMetrics(it) }.widthPixels,
+                        screenHeight = android.util.DisplayMetrics().also { windowManager.defaultDisplay.getRealMetrics(it) }.heightPixels,
                         cursorX = currentX.toInt(),
                         cursorY = currentY.toInt(),
                         screenElements = elements,

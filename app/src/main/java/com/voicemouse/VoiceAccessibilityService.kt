@@ -200,7 +200,7 @@ class VoiceAccessibilityService : AccessibilityService() {
         return false
     }
 
-    suspend fun captureScreenBase64(maxWidth: Int = 540, quality: Int = 55): String? {
+    suspend fun captureScreenBase64(maxWidth: Int = 960, quality: Int = 70): String? {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return null
         return suspendCancellableCoroutine { cont ->
             try {
