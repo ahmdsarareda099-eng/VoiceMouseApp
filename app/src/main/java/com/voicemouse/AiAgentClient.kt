@@ -151,8 +151,6 @@ Allowed actions (return ONLY one JSON object, no markdown):
                         } else {
                             errMsg = "$model HTTP${resp.code}"
                             if (resp.code == 400 || resp.code == 401 || resp.code == 403) {
-                                    }
-
                                 lastError = errMsg
                                 return@withContext AgentAction("done", reason = "API Error $errMsg")
                             }
@@ -163,6 +161,7 @@ Allowed actions (return ONLY one JSON object, no markdown):
                 }
             }
             if (attempt == 0) delay(900)
+        }
         }
         lastError = errMsg
         AgentAction("done", reason = "AI unavailable ($errMsg)")
