@@ -655,6 +655,8 @@ class MouseOverlayService : Service() {
             val history = mutableListOf<String>()
         var prevScreenHash = 0
             var screenshotTaken = false
+            var lastTapX = -1f
+            var lastTapY = -1f
 
             try {
                 val maxStepsLimit = getSharedPreferences("voicemouse_prefs", MODE_PRIVATE).getInt("max_steps", MAX_STEPS).let { if (it <= 0) 9999 else it }
@@ -698,6 +700,49 @@ class MouseOverlayService : Service() {
                                 delay(300L)
                             }
                         }
+                        "share_latest_screenshot" -> {
+                            val targetApp = action.appName.ifBlank { action.text }.trim().lowercase()
+                            val pkg = apps.firstOrNull { it.first.lowercase().contains(targetApp) || it.second.lowercase().contains(targetApp) }?.second
+                            val uri = try {
+                                val proj = arrayOf(android.provider.MediaStore.Images.Media._ID)
+                                contentResolver.query(
+                                    android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
+                                    proj, null, null,
+                                    "${android.provider.MediaStore.Images.Media.DATE_ADDED} DESC"
+                                )?.use { c ->
+                                    if (c.moveToFirst()) android.content.ContentUris.withAppendedId(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, c.getLong(0)) else null
+                                }
+                            } catch (_: Exception) { null }
+                            if (uri != null) {
+                                val si = Intent(Intent.ACTION_SEND).apply {
+                                    type = "image/*"
+                                    putExtra(Intent.EXTRA_STREAM, uri)
+                                    if (!pkg.isNullOrBlank()) setPackage(pkg)
+                                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+                                }
+                                try { startActivity(si) } catch (_: Exception) {}
+                                history.add("$step. share_latest_screenshot -> ${pkg ?: targetApp}")
+                            } else {
+                                history.add("$step. share_latest_screenshot FAILED (no image)")
+                            }
+                            delay(900L)
+                        }
+                        "open_setting" -> {
+                            val k = action.text.ifBlank { action.appName }.lowercase()
+                            val actName = when {
+                                "wifi" in k -> android.provider.Settings.ACTION_WIFI_SETTINGS
+                                "blue" in k -> android.provider.Settings.ACTION_BLUETOOTH_SETTINGS
+                                "batt" in k -> android.provider.Settings.ACTION_BATTERY_SAVER_SETTINGS
+                                "disp" in k || "bright" in k -> android.provider.Settings.ACTION_DISPLAY_SETTINGS
+                                "sound" in k || "vol" in k -> android.provider.Settings.ACTION_SOUND_SETTINGS
+                                "app" in k -> android.provider.Settings.ACTION_APPLICATION_SETTINGS
+                                "loc" in k -> android.provider.Settings.ACTION_LOCATION_SOURCE_SETTINGS
+                                else -> android.provider.Settings.ACTION_SETTINGS
+                            }
+                            try { startActivity(Intent(actName).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) {}
+                            history.add("$step. open_setting($k)")
+                            delay(700L)
+                        }
                         "set_alarm" -> {
                             val hr = action.x.toInt().coerceIn(0, 23)
                             val mn = action.y.toInt().coerceIn(0, 59)
@@ -736,10 +781,17 @@ class MouseOverlayService : Service() {
                             delay(if (ok) 900L else 300L)
                         }
                         "tap" -> {
-                            moveToSuspend(action.x, action.y)
+                            val sameTap = stuck && kotlin.math.abs(action.x - lastTapX) < 35f && kotlin.math.abs(action.y - lastTapY) < 35f
+                            if (sameTap) {
+                                history.add("$step. tap SKIPPED (repeated stuck spot! Try scroll or another button)")
+                                delay(250L)
+                            } else {
+                                lastTapX = action.x; lastTapY = action.y
+                                moveToSuspend(action.x, action.y)
                             a11y.performTap(action.x, action.y)
                             history.add("$step. tap(${action.x.toInt()},${action.y.toInt()})")
                             delay(550L)
+                            }
                         }
                         "type" -> {
                             if (action.x > 0f || action.y > 0f) {

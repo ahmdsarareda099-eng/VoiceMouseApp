@@ -42,8 +42,8 @@ object AiAgentClient {
     @Volatile var lastError: String = ""
 
     private val client = OkHttpClient.Builder()
-        .connectTimeout(15, TimeUnit.SECONDS)
-        .readTimeout(25, TimeUnit.SECONDS)
+        .connectTimeout(8, TimeUnit.SECONDS)
+        .readTimeout(12, TimeUnit.SECONDS)
         .build()
 
     suspend fun decideAction(
@@ -95,6 +95,9 @@ Strict planning rules:
 9. For "take a screenshot and send it to app X": call "screenshot" ONCE ONLY (never twice!). If Previous steps already shows "screenshot", IMMEDIATELY call "open_app" for X. Attach ONLY the newest screenshot once, tap Send ONCE, then IMMEDIATELY return "done" so you NEVER send duplicates.
 10. To set an alarm (e.g. 5:00 AM, 7:30 PM), ALWAYS use action "set_alarm" with "x"=hour (0..23), "y"=minute (0..59), and "text"=optional label. NEVER scroll the Clock wheel manually!
 11. To set a countdown timer (e.g. 10 minutes), ALWAYS use action "set_timer" with "x"=total seconds, and "text"=optional label.
+12. Attached screenshots have a faint cyan 100..900 grid overlay (0=left/top, 1000=right/bottom) to help you read exact normalized (x,y) positions!
+13. After taking a screenshot, use action "share_latest_screenshot" with "appName"=target app (e.g. "WhatsApp", "Gemini", "Telegram") to share it directly instead of opening file picker.
+14. To open a system setting directly, use action "open_setting" with "text" = wifi | bluetooth | battery | display | sound | apps | location.
 7. Arabic-Indic digits match Western digits: 0=\u0660, 1=\u0661, 2=\u0662, 3=\u0663, 4=\u0664, 5=\u0665, 6=\u0666, 7=\u0667, 8=\u0668, 9=\u0669. Map math words (darb/multiply -> x/*, taqsim/divide -> /, zaid/plus -> +, naqis/minus -> -, yusawi/equals -> =) to the exact visible button.
 8. For alarms or timers with relative time (e.g., "after 2 minutes"), ALWAYS compute the exact target hour and minute from "Current local time" above and set it precisely.
 

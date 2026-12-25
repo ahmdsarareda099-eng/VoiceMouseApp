@@ -2,7 +2,7 @@
 <resources>
     <string name="app_name">&#x0627;&#x0644;&#x0645;&#x0627;&#x0648;&#x0633; &#x0627;&#x0644;&#x0635;&#x0648;&#x062A;&#x064A;</string>
     <string name="app_subtitle">&#x0645;&#x0633;&#x0627;&#x0639;&#x062F;&#x0643; &#x0627;&#x0644;&#x0630;&#x0643;&#x064A; &#x0644;&#x0644;&#x062A;&#x062D;&#x0643;&#x0645; &#x0628;&#x0627;&#x0644;&#x0647;&#x0627;&#x062A;&#x0641; &#x0635;&#x0648;&#x062A;&#x064A;&#x0627;&#x064B;</string>
-    <string name="version_badge">&#x0627;&#x0644;&#x0625;&#x0635;&#x062F;&#x0627;&#x0631; 1.7.4</string>
+    <string name="version_badge">&#x0627;&#x0644;&#x0625;&#x0635;&#x062F;&#x0627;&#x0631; 1.8.0</string>
     <string name="nav_home">&#x0627;&#x0644;&#x0631;&#x0626;&#x064A;&#x0633;&#x064A;&#x0629;</string>
     <string name="nav_settings">&#x0627;&#x0644;&#x0625;&#x0639;&#x062F;&#x0627;&#x062F;&#x0627;&#x062A;</string>
     <string name="nav_about">&#x062D;&#x0648;&#x0644; &#x0627;&#x0644;&#x062A;&#x0637;&#x0628;&#x064A;&#x0642;</string>

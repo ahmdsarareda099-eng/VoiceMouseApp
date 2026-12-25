@@ -205,6 +205,34 @@ class VoiceAccessibilityService : AccessibilityService() {
         return false
     }
 
+
+    private fun drawVisionGrid(src: Bitmap): Bitmap {
+        return try {
+            val b = src.copy(Bitmap.Config.ARGB_8888, true)
+            val c = android.graphics.Canvas(b)
+            val w = b.width.toFloat()
+            val h = b.height.toFloat()
+            val lineP = android.graphics.Paint().apply {
+                color = android.graphics.Color.argb(95, 0, 229, 255)
+                strokeWidth = 1.5f
+            }
+            val txtP = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                color = android.graphics.Color.argb(190, 255, 255, 0)
+                textSize = (w * 0.022f).coerceIn(14f, 26f)
+                setShadowLayer(2f, 1f, 1f, android.graphics.Color.BLACK)
+            }
+            for (i in 1..9) {
+                val gx = w * i / 10f
+                val gy = h * i / 10f
+                c.drawLine(gx, 0f, gx, h, lineP)
+                c.drawLine(0f, gy, w, gy, lineP)
+                c.drawText("${i * 100}", gx + 3f, txtP.textSize + 2f, txtP)
+                c.drawText("${i * 100}", 4f, gy - 4f, txtP)
+            }
+            b
+        } catch (_: Exception) { src }
+    }
+
     suspend fun captureScreenBase64(maxWidth: Int = 960, quality: Int = 70): String? {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return null
         return suspendCancellableCoroutine { cont ->
@@ -224,7 +252,7 @@ class VoiceAccessibilityService : AccessibilityService() {
                                 val h = (bmp.height * scale).toInt().coerceAtLeast(1)
                                 val scaled = Bitmap.createScaledBitmap(bmp, w, h, true)
                                 val out = ByteArrayOutputStream()
-                                scaled.compress(Bitmap.CompressFormat.JPEG, quality, out)
+                                drawVisionGrid(scaled).compress(Bitmap.CompressFormat.JPEG, quality, out)
                                 val b64 = Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
                                 bmp.recycle(); if (scaled != bmp) scaled.recycle(); hw.recycle()
                                 cont.resume(b64)
