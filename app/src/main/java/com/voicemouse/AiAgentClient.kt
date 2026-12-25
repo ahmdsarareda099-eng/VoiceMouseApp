@@ -32,10 +32,10 @@ object AiAgentClient {
 
 
     private val MODELS = listOf(
-        "gemini-3.5-flash-lite",
-        "gemini-3.1-flash-lite",
         "gemini-3.8-flash",
-        "gemini-3.6-flash"
+        "gemini-3.6-flash",
+        "gemini-3.5-flash-lite",
+        "gemini-3.1-flash-lite"
     )
 
     @Volatile var lastModelUsed: String = ""
@@ -88,7 +88,7 @@ Strict planning rules:
 2. Check Previous steps carefully. If a tap/action did NOT advance the goal or change the screen, DO NOT repeat the exact same coordinates. Try scrolling, tapping a different element, pressing back, or using open_app.
 3. Prefer open_app to jump directly into an app by name instead of hunting on the home screen.
 4. For typing into a search bar or input field, use action "type" with the field coordinates (x,y) and exact "text" (preserve Arabic/English exactly as the user wants). Follow with "submit" if needed to trigger search/send.
-5. Do NOT mark "done" until the screen elements confirm the user's goal is actually complete. For chat apps, once you have already sent a chat message and the input clears, DO NOT send the same message again.
+5. Once the final requested action is clearly executed (e.g. alarm/timer set, message or photo sent, screenshot sent, or target screen opened), IMMEDIATELY return "done" on the very next step! NEVER repeat a completed action or keep tapping after finishing.
 6. Never guess risky irreversible actions (sending money, deleting files, publishing). If unsure, explain in "reason" and return "done".
 7. For screenshot requests ("screenshot", "\u0633\u0643\u0631\u064a\u0646 \u0634\u0648\u062a", "\u0644\u0642\u0637\u0629 \u0634\u0627\u0634\u0629"), ALWAYS use action "screenshot" - NEVER open the Camera app!
 8. Do NOT press "home" or "back" when you are already inside the target app unless you are clearly on the wrong screen.

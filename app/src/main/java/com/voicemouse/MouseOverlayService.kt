@@ -822,8 +822,8 @@ class MouseOverlayService : Service() {
                     val f = anim.animatedValue as Float
                     currentX = startX + (targetX - startX) * f
                     currentY = startY + (targetY - startY) * f
-                    cursorParams.x = currentX.toInt()
-                    cursorParams.y = currentY.toInt()
+                    cursorParams.x = (currentX - 4f).toInt()
+                    cursorParams.y = (currentY - 4f).toInt()
                     if (cursorView.isAttachedToWindow) {
                         windowManager.updateViewLayout(cursorView, cursorParams)
                     }
