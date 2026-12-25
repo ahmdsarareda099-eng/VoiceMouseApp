@@ -28,6 +28,7 @@ data class AgentAction(
 object AiAgentClient {
     @Volatile private var lastW = 1080f
     @Volatile private var lastH = 2400f
+    @Volatile private var lastForceNorm = false
 
 
     private val MODELS = listOf(
@@ -62,6 +63,7 @@ object AiAgentClient {
     ): AgentAction = withContext(Dispatchers.IO) {
         lastW = screenWidth.toFloat()
         lastH = screenHeight.toFloat()
+        lastForceNorm = (!screenshotBase64.isNullOrBlank() && (screenElements == "EMPTY_SCREEN" || screenElements.length < 350))
 
         val nowStr = SimpleDateFormat("yyyy-MM-dd HH:mm (EEEE)", Locale.ENGLISH).format(Date())
         val prompt = """
@@ -192,9 +194,9 @@ Allowed actions (return ONLY one JSON object, no markdown):
             val j = JSONObject(cleaned.substring(start, end + 1))
             val act = j.optString("action", "").trim().lowercase()
             if (act.isEmpty()) return null
-            val isNorm = j.optBoolean("norm", false)
-            fun nx(k: String): Float { val v = j.optDouble(k, 0.0).toFloat(); return if (isNorm && v in 0f..1000f) (v / 1000f) * lastW else v }
-            fun ny(k: String): Float { val v = j.optDouble(k, 0.0).toFloat(); return if (isNorm && v in 0f..1000f) (v / 1000f) * lastH else v }
+            val isNorm = j.optBoolean("norm", false) || lastForceNorm
+            fun nx(k: String): Float { val v = j.optDouble(k, 0.0).toFloat(); return (if (isNorm && v in 0f..1000f) (v / 1000f) * lastW else v).coerceIn(0f, lastW) }
+            fun ny(k: String): Float { val v = j.optDouble(k, 0.0).toFloat(); return (if (isNorm && v in 0f..1000f) (v / 1000f) * lastH else v).coerceIn(0f, lastH) }
             AgentAction(
                 action = act,
                 x = nx("x"),
