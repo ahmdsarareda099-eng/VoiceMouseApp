@@ -78,7 +78,7 @@ $history
 
 ${if (stepNumber <= 2 || currentPackage.contains("launcher", true) || currentPackage.contains("home", true)) "${if (stepNumber <= 2 || currentPackage.contains("launcher", true) || currentPackage.contains("home", true)) "Installed apps (for open_app):\n" + installedApps else "Installed apps: omitted (already inside app)"}" else "Installed apps: omitted (already inside app)"}
 
-Visible UI elements on screen (text | desc | bounds | clickable | editable):
+Visible UI elements ([tag|state] (x,y) "text"; states: ON=checked, OFF=unchecked, SEL=selected, DIS=disabled):
 $screenElements
 
 Strict planning rules:
@@ -129,10 +129,13 @@ Allowed actions (return ONLY one JSON object, no markdown):
         }.toString().toRequestBody("application/json".toMediaType())
 
         var errMsg = "No response"
+        val keys = apiKey.split(",", "\n", ";", " ").map { it.trim() }.filter { it.length > 10 }.distinct().ifEmpty { listOf(apiKey.trim()) }
+
         for (attempt in 0..1) {
-            for (model in MODELS) {
+            for (curKey in keys) {
+                for (model in MODELS) {
                 try {
-                    val url = "https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent?key=$apiKey"
+                    val url = "https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent?key=$curKey"
                     val req = Request.Builder().url(url).post(payload).build()
                     client.newCall(req).execute().use { resp ->
                         val body = resp.body?.string().orEmpty()
@@ -148,6 +151,8 @@ Allowed actions (return ONLY one JSON object, no markdown):
                         } else {
                             errMsg = "$model HTTP${resp.code}"
                             if (resp.code == 400 || resp.code == 401 || resp.code == 403) {
+                                    }
+
                                 lastError = errMsg
                                 return@withContext AgentAction("done", reason = "API Error $errMsg")
                             }

@@ -73,7 +73,12 @@ class VoiceAccessibilityService : AccessibilityService() {
                         node.isClickable -> "click"
                         else -> "info"
                     }
-                    items.add("[$tag] ($cx,$cy) \"$clean\"")
+                    val st = buildString {
+                            if (node.isCheckable) append(if (node.isChecked) "|ON" else "|OFF")
+                            if (node.isSelected) append("|SEL")
+                            if (!node.isEnabled) append("|DIS")
+                        }
+                        items.add("[$tag$st] ($cx,$cy) \"$clean\"")
                 }
             }
             for (i in 0 until node.childCount) {

@@ -21,7 +21,10 @@
     <com.google.android.material.bottomnavigation.BottomNavigationView
         android:id="@+id/bottomNav"
         android:layout_width="match_parent"
-        android:layout_height="68dp"
+        android:layout_height="wrap_content"
+        android:minHeight="78dp"
+        app:itemPaddingTop="10dp"
+        app:itemPaddingBottom="14dp"
         android:background="@color/vm_card"
         app:itemIconTint="@color/nav_item_color"
         app:itemTextColor="@color/nav_item_color"
