@@ -69,12 +69,15 @@
             </LinearLayout>
         </LinearLayout>
 
+
+
     
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:background="@drawable/bg_vm_hero_idle"
         android:orientation="vertical"
+        android:layout_marginTop="16dp"
         android:padding="16dp"
         android:layout_marginBottom="14dp">
 
@@ -108,7 +111,7 @@
             android:id="@+id/btnRunCmd"
             android:layout_width="match_parent"
             android:layout_height="44dp"
-            android:layout_marginTop="10dp"
+            
             android:text="&#x062A;&#x0646;&#x0641;&#x064A;&#x0630; &#x0627;&#x0644;&#x0623;&#x0645;&#x0631;"
             android:textColor="#FFFFFF"
             android:textSize="14sp"
