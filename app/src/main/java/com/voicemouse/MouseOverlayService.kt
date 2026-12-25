@@ -689,6 +689,32 @@ class MouseOverlayService : Service() {
                             history.add("$step. screenshot")
                             delay(1200L)
                         }
+                        "set_alarm" -> {
+                            val hr = action.x.toInt().coerceIn(0, 23)
+                            val mn = action.y.toInt().coerceIn(0, 59)
+                            val i = Intent(android.provider.AlarmClock.ACTION_SET_ALARM).apply {
+                                putExtra(android.provider.AlarmClock.EXTRA_HOUR, hr)
+                                putExtra(android.provider.AlarmClock.EXTRA_MINUTES, mn)
+                                if (action.text.isNotBlank()) putExtra(android.provider.AlarmClock.EXTRA_MESSAGE, action.text)
+                                putExtra(android.provider.AlarmClock.EXTRA_SKIP_UI, true)
+                                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            }
+                            try { startActivity(i) } catch (_: Exception) {}
+                            history.add("$step. set_alarm($hr:$mn ${action.text})")
+                            delay(800L)
+                        }
+                        "set_timer" -> {
+                            val sec = action.x.toInt().coerceAtLeast(1)
+                            val i = Intent(android.provider.AlarmClock.ACTION_SET_TIMER).apply {
+                                putExtra(android.provider.AlarmClock.EXTRA_LENGTH, sec)
+                                if (action.text.isNotBlank()) putExtra(android.provider.AlarmClock.EXTRA_MESSAGE, action.text)
+                                putExtra(android.provider.AlarmClock.EXTRA_SKIP_UI, true)
+                                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            }
+                            try { startActivity(i) } catch (_: Exception) {}
+                            history.add("$step. set_timer(${sec}s ${action.text})")
+                            delay(800L)
+                        }
                         "long_press" -> {
                     moveToSuspend(action.x, action.y)
                     a11y.performLongPress(action.x, action.y)
