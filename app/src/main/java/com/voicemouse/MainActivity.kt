@@ -134,6 +134,50 @@ class MainActivity : AppCompatActivity() {
             try { startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) }
             catch (_: Exception) { startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))) }
         }
+        setupV15()
+    }
+
+
+    private fun setupV15() {
+        val prefs = getSharedPreferences("voicemouse_prefs", MODE_PRIVATE)
+        val etCmd = findViewById<android.widget.EditText>(R.id.etCommand)
+        val btnRun = findViewById<android.widget.Button>(R.id.btnRunCmd)
+        btnRun?.setOnClickListener {
+            val cmd = etCmd?.text?.toString()?.trim().orEmpty()
+            if (cmd.isEmpty()) {
+                Toast.makeText(this, "\u0627\u0643\u062a\u0628 \u0623\u0645\u0631\u0627\u064b \u0623\u0648\u0644\u0627\u064b", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+            if (prefs.getString("api_key", "").isNullOrBlank()) {
+                Toast.makeText(this, "\u0623\u062f\u062e\u0644 \u0645\u0641\u062a\u0627\u062d API \u0623\u0648\u0644\u0627\u064b", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+            val i = android.content.Intent(this, MouseOverlayService::class.java).apply {
+                action = MouseOverlayService.ACTION_RUN_COMMAND
+                putExtra(MouseOverlayService.EXTRA_COMMAND, cmd)
+            }
+            ContextCompat.startForegroundService(this, i)
+            moveTaskToBack(true)
+        }
+        val b25 = findViewById<android.widget.Button>(R.id.btnSteps25)
+        val b50 = findViewById<android.widget.Button>(R.id.btnSteps50)
+        val bInf = findViewById<android.widget.Button>(R.id.btnStepsInf)
+        fun paintSteps(v: Int) {
+            listOf(25 to b25, 50 to b50, 0 to bInf).forEach { (k, btn) ->
+                btn?.setBackgroundResource(if (v == k) R.drawable.bg_vm_btn_primary else R.drawable.bg_vm_btn_subtle)
+            }
+        }
+        paintSteps(prefs.getInt("max_steps", 25))
+        b25?.setOnClickListener { prefs.edit().putInt("max_steps", 25).apply(); paintSteps(25) }
+        b50?.setOnClickListener { prefs.edit().putInt("max_steps", 50).apply(); paintSteps(50) }
+        bInf?.setOnClickListener { prefs.edit().putInt("max_steps", 0).apply(); paintSteps(0) }
+
+        val swHideMic = findViewById<androidx.appcompat.widget.SwitchCompat>(R.id.switchHideMic)
+        swHideMic?.isChecked = prefs.getBoolean("hide_mic_btn", false)
+        swHideMic?.setOnCheckedChangeListener { _, checked ->
+            prefs.edit().putBoolean("hide_mic_btn", checked).apply()
+            MouseOverlayService.instance?.applyMicVisibility()
+        }
     }
 
     override fun onResume() { super.onResume(); refreshAll() }

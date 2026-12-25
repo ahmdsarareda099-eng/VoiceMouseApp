@@ -56,6 +56,8 @@ class MouseOverlayService : Service() {
             private set
 
         private const val MAX_STEPS = 25
+        const val ACTION_RUN_COMMAND = "com.voicemouse.ACTION_RUN_COMMAND"
+        const val EXTRA_COMMAND = "extra_command"
         private const val STATE_IDLE = 0
         private const val STATE_LISTENING = 1
         private const val STATE_RUNNING = 2
@@ -102,6 +104,13 @@ class MouseOverlayService : Service() {
         if (intent?.action == ACTION_STOP) {
             stopSelf()
             return START_NOT_STICKY
+        }
+        if (intent?.action == ACTION_RUN_COMMAND) {
+            val cmd = intent.getStringExtra(EXTRA_COMMAND)?.trim().orEmpty()
+            if (cmd.isNotEmpty()) {
+                mainHandler.postDelayed({ val key = getSharedPreferences("voicemouse_prefs", MODE_PRIVATE).getString("api_key", "") ?: ""; if (key.isNotBlank()) runAgentLoop(key, cmd) }, 450L)
+            }
+            return START_STICKY
         }
         return START_STICKY
     }
@@ -542,6 +551,8 @@ class MouseOverlayService : Service() {
 
     private fun tryFastPath(command: String, a11y: VoiceAccessibilityService): Boolean {
         val c = command.trim().lowercase()
+        if (c.split(Regex("\\s+")).size > 4 || c.contains("\u062b\u0645") || c.contains("\u0648\u0628\u0639\u062f") || c.contains("\u0648\u0623\u0631\u0633\u0644") || c.contains("\u0648\u0627\u0631\u0633\u0644") || c.contains(" and ")) return false
+
         val dm = resources.displayMetrics
 
         val backWords = listOf("back", "\u0627\u0631\u062c\u0639", "\u0631\u062c\u0648\u0639", "\u0644\u0644\u062e\u0644\u0641")
@@ -636,7 +647,8 @@ class MouseOverlayService : Service() {
         var prevScreenHash = 0
 
             try {
-                for (step in 1..MAX_STEPS) {
+                val maxStepsLimit = getSharedPreferences("voicemouse_prefs", MODE_PRIVATE).getInt("max_steps", MAX_STEPS).let { if (it <= 0) 9999 else it }
+            for (step in 1..maxStepsLimit) {
                     val elements = a11y.dumpScreenElements()
                     val pkg = a11y.getCurrentPackageName()
                     val histText = if (history.isEmpty()) "none" else history.joinToString("\n")
@@ -655,16 +667,21 @@ class MouseOverlayService : Service() {
                         screenElements = elements,
                         currentPackage = pkg,
                         stepNumber = step,
-                        maxSteps = MAX_STEPS,
+                        maxSteps = maxStepsLimit,
                         history = histText,
                         installedApps = appsSummary,
                     screenshotBase64 = shotB64
                     )
 
                     val detail = action.appName.ifBlank { action.text }
-                    showStatus("$step/$MAX_STEPS: ${action.action} $detail")
+                    showStatus("$step/${if (maxStepsLimit >= 9999) "\u221e" else maxStepsLimit}: ${action.action} $detail")
 
                     when (action.action) {
+                        "screenshot" -> {
+                            a11y.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_TAKE_SCREENSHOT)
+                            history.add("$step. screenshot")
+                            delay(1200L)
+                        }
                         "long_press" -> {
                     moveToSuspend(action.x, action.y)
                     a11y.performLongPress(action.x, action.y)

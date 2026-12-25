@@ -88,6 +88,9 @@ Strict planning rules:
 4. For typing into a search bar or input field, use action "type" with the field coordinates (x,y) and exact "text" (preserve Arabic/English exactly as the user wants). Follow with "submit" if needed to trigger search/send.
 5. Do NOT mark "done" until the screen elements confirm the user's goal is actually complete. For chat apps, once you have already sent a chat message and the input clears, DO NOT send the same message again.
 6. Never guess risky irreversible actions (sending money, deleting files, publishing). If unsure, explain in "reason" and return "done".
+7. For screenshot requests ("screenshot", "\u0633\u0643\u0631\u064a\u0646 \u0634\u0648\u062a", "\u0644\u0642\u0637\u0629 \u0634\u0627\u0634\u0629"), ALWAYS use action "screenshot" - NEVER open the Camera app!
+8. Do NOT press "home" or "back" when you are already inside the target app unless you are clearly on the wrong screen.
+9. For "take a screenshot and send it to app X": do "screenshot", then "wait", then "open_app" for X, then attach the newest screenshot from gallery.
 7. Arabic-Indic digits match Western digits: 0=\u0660, 1=\u0661, 2=\u0662, 3=\u0663, 4=\u0664, 5=\u0665, 6=\u0666, 7=\u0667, 8=\u0668, 9=\u0669. Map math words (darb/multiply -> x/*, taqsim/divide -> /, zaid/plus -> +, naqis/minus -> -, yusawi/equals -> =) to the exact visible button.
 8. For alarms or timers with relative time (e.g., "after 2 minutes"), ALWAYS compute the exact target hour and minute from "Current local time" above and set it precisely.
 

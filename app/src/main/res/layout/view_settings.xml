@@ -46,5 +46,110 @@
                 <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnPermBat" android:layout_width="wrap_content" android:layout_height="34dp" android:minWidth="74dp" android:text="@string/btn_open_settings" android:textColor="@color/vm_warning" android:textSize="12sp" android:textStyle="bold" android:background="@drawable/bg_vm_pill_warn" android:paddingStart="12dp" android:paddingEnd="12dp" android:stateListAnimator="@null" />
             </LinearLayout>
         </LinearLayout>
+    
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/bg_vm_hero_idle"
+        android:orientation="vertical"
+        android:padding="16dp"
+        android:layout_marginTop="12dp"
+        android:layout_marginBottom="12dp">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="&#x062D;&#x062F; &#x0627;&#x0644;&#x062E;&#x0637;&#x0648;&#x0627;&#x062A;"
+            android:textColor="@color/vm_text_primary"
+            android:textSize="14sp"
+            android:textStyle="bold"
+            android:layout_marginBottom="10dp" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/btnSteps25"
+                android:layout_width="0dp"
+                android:layout_height="40dp"
+                android:layout_weight="1"
+                android:layout_marginEnd="6dp"
+                android:text="25"
+                android:textColor="#FFFFFF"
+                android:textSize="13sp"
+                android:textStyle="bold"
+                android:background="@drawable/bg_vm_btn_primary"
+                android:stateListAnimator="@null" />
+
+            <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/btnSteps50"
+                android:layout_width="0dp"
+                android:layout_height="40dp"
+                android:layout_weight="1"
+                android:layout_marginStart="3dp"
+                android:layout_marginEnd="3dp"
+                android:text="50"
+                android:textColor="@color/vm_text_primary"
+                android:textSize="13sp"
+                android:textStyle="bold"
+                android:background="@drawable/bg_vm_btn_subtle"
+                android:stateListAnimator="@null" />
+
+            <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/btnStepsInf"
+                android:layout_width="0dp"
+                android:layout_height="40dp"
+                android:layout_weight="1"
+                android:layout_marginStart="6dp"
+                android:text="&#x0645;&#x0641;&#x062A;&#x0648;&#x062D;"
+                android:textColor="@color/vm_text_primary"
+                android:textSize="13sp"
+                android:textStyle="bold"
+                android:background="@drawable/bg_vm_btn_subtle"
+                android:stateListAnimator="@null" />
+        </LinearLayout>
     </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/bg_vm_hero_idle"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:padding="16dp"
+        android:layout_marginBottom="12dp">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="&#x0625;&#x062E;&#x0641;&#x0627;&#x0621; &#x0627;&#x0644;&#x0632;&#x0631; &#x0627;&#x0644;&#x0623;&#x0632;&#x0631;&#x0642;"
+                android:textColor="@color/vm_text_primary"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="&#x0625;&#x0628;&#x0642;&#x0627;&#x0621; &#x0627;&#x0644;&#x0645;&#x0627;&#x0648;&#x0633; &#x0641;&#x0642;&#x0637; &#x0639;&#x0644;&#x0649; &#x0627;&#x0644;&#x0634;&#x0627;&#x0634;&#x0629;"
+                android:textColor="@color/vm_text_muted"
+                android:textSize="12sp"
+                android:layout_marginTop="2dp" />
+        </LinearLayout>
+
+        <androidx.appcompat.widget.SwitchCompat
+            android:id="@+id/switchHideMic"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            app:thumbTint="@color/vm_primary"
+            app:trackTint="#25344D" />
+    </LinearLayout>
+</LinearLayout>
 </ScrollView>
