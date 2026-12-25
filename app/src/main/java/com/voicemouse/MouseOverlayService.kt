@@ -100,6 +100,12 @@ class MouseOverlayService : Service() {
 
     override fun onBind(intent: Intent?): IBinder? = null
 
+
+    fun applyMicVisibility() {
+        val hide = getSharedPreferences("voicemouse_prefs", MODE_PRIVATE).getBoolean("hide_mic_btn", false)
+        try { micView.visibility = if (hide) android.view.View.GONE else android.view.View.VISIBLE } catch (_: Exception) {}
+    }
+
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP) {
             stopSelf()
@@ -110,7 +116,8 @@ class MouseOverlayService : Service() {
             if (cmd.isNotEmpty()) {
                 mainHandler.postDelayed({ val key = getSharedPreferences("voicemouse_prefs", MODE_PRIVATE).getString("api_key", "") ?: ""; if (key.isNotBlank()) runAgentLoop(key, cmd) }, 450L)
             }
-            return START_STICKY
+            applyMicVisibility()
+        return START_STICKY
         }
         return START_STICKY
     }
