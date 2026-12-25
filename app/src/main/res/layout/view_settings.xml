@@ -151,5 +151,58 @@
             app:thumbTint="@color/vm_primary"
             app:trackTint="#25344D" />
     </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/bg_vm_hero_idle"
+        android:orientation="vertical"
+        android:padding="16dp"
+        android:layout_marginTop="12dp"
+        android:layout_marginBottom="12dp">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="&#x0645;&#x0641;&#x062A;&#x0627;&#x062D; API &#x0627;&#x062D;&#x062A;&#x064A;&#x0627;&#x0637;&#x064A; (&#x0627;&#x062E;&#x062A;&#x064A;&#x0627;&#x0631;&#x064A;)"
+            android:textColor="@color/vm_text_primary"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="&#x064A;&#x062A;&#x0645; &#x0627;&#x0644;&#x062A;&#x0628;&#x062F;&#x064A;&#x0644; &#x0625;&#x0644;&#x064A;&#x0647; &#x062A;&#x0644;&#x0642;&#x0627;&#x0626;&#x064A;&#x0627;&#x064B; &#x0639;&#x0646;&#x062F; &#x0627;&#x0646;&#x062A;&#x0647;&#x0627;&#x0621; &#x0627;&#x0644;&#x062D;&#x0635;&#x0629; (429)"
+            android:textColor="@color/vm_text_muted"
+            android:textSize="12sp"
+            android:layout_marginTop="2dp"
+            android:layout_marginBottom="8dp" />
+
+        <EditText
+            android:id="@+id/etApiKey2"
+            android:layout_width="match_parent"
+            android:layout_height="44dp"
+            android:hint="AIza..."
+            android:textColor="@color/vm_text_primary"
+            android:textColorHint="@color/vm_text_muted"
+            android:textSize="13sp"
+            android:singleLine="true"
+            android:inputType="textNoSuggestions"
+            android:background="@drawable/bg_vm_btn_subtle"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp" />
+
+        <androidx.appcompat.widget.AppCompatButton
+            android:id="@+id/btnSaveKey2"
+            android:layout_width="match_parent"
+            android:layout_height="40dp"
+            android:layout_marginTop="8dp"
+            android:text="&#x062D;&#x0641;&#x0638; &#x0627;&#x0644;&#x0645;&#x0641;&#x062A;&#x0627;&#x062D; &#x0627;&#x0644;&#x0627;&#x062D;&#x062A;&#x064A;&#x0627;&#x0637;&#x064A;"
+            android:textColor="#FFFFFF"
+            android:textSize="13sp"
+            android:textStyle="bold"
+            android:background="@drawable/bg_vm_btn_primary"
+            android:stateListAnimator="@null" />
+    </LinearLayout>
 </LinearLayout>
 </ScrollView>

@@ -665,7 +665,7 @@ class MouseOverlayService : Service() {
                 prevScreenHash = curHash
                 val shotB64 = if (elements.length < 350 || stuck) a11y.captureScreenBase64() else null
                 val action = AiAgentClient.decideAction(
-                        apiKey = apiKey,
+                        apiKey = listOf(apiKey, getSharedPreferences("voicemouse_prefs", MODE_PRIVATE).getString("api_key_2", "").orEmpty()).filter { it.isNotBlank() }.joinToString(","),
                         command = command,
                         screenWidth = android.util.DisplayMetrics().also { windowManager.defaultDisplay.getRealMetrics(it) }.widthPixels,
                         screenHeight = android.util.DisplayMetrics().also { windowManager.defaultDisplay.getRealMetrics(it) }.heightPixels,

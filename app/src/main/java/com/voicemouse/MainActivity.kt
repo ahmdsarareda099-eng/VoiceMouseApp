@@ -140,6 +140,15 @@ class MainActivity : AppCompatActivity() {
 
     private fun setupV15() {
         val prefs = getSharedPreferences("voicemouse_prefs", MODE_PRIVATE)
+        val etKey2 = findViewById<android.widget.EditText>(R.id.etApiKey2)
+        val btnSave2 = findViewById<android.widget.Button>(R.id.btnSaveKey2)
+        etKey2?.setText(prefs.getString("api_key_2", ""))
+        btnSave2?.setOnClickListener {
+            val k2 = etKey2?.text?.toString()?.trim().orEmpty()
+            prefs.edit().putString("api_key_2", k2).apply()
+            Toast.makeText(this, "\u062a\u0645 \u062d\u0641\u0638 \u0627\u0644\u0645\u0641\u062a\u0627\u062d \u0627\u0644\u0627\u062d\u062a\u064a\u0627\u0637\u064a", Toast.LENGTH_SHORT).show()
+        }
+
         val etCmd = findViewById<android.widget.EditText>(R.id.etCommand)
         val btnRun = findViewById<android.widget.Button>(R.id.btnRunCmd)
         btnRun?.setOnClickListener {
