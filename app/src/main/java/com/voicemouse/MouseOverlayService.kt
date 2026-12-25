@@ -654,6 +654,7 @@ class MouseOverlayService : Service() {
             val appsSummary = apps.take(80).joinToString(", ") { it.first }
             val history = mutableListOf<String>()
         var prevScreenHash = 0
+            var screenshotTaken = false
 
             try {
                 val maxStepsLimit = getSharedPreferences("voicemouse_prefs", MODE_PRIVATE).getInt("max_steps", MAX_STEPS).let { if (it <= 0) 9999 else it }
@@ -687,9 +688,15 @@ class MouseOverlayService : Service() {
 
                     when (action.action) {
                         "screenshot" -> {
-                            a11y.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_TAKE_SCREENSHOT)
-                            history.add("$step. screenshot")
-                            delay(1200L)
+                            if (!screenshotTaken) {
+                                screenshotTaken = true
+                                a11y.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_TAKE_SCREENSHOT)
+                                history.add("$step. screenshot (DONE - do NOT call screenshot again, now open target app)")
+                                delay(1200L)
+                            } else {
+                                history.add("$step. screenshot SKIPPED (already taken! Call open_app next)")
+                                delay(300L)
+                            }
                         }
                         "set_alarm" -> {
                             val hr = action.x.toInt().coerceIn(0, 23)

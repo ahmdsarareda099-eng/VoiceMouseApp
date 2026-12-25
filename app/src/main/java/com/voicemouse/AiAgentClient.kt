@@ -92,7 +92,7 @@ Strict planning rules:
 6. Never guess risky irreversible actions (sending money, deleting files, publishing). If unsure, explain in "reason" and return "done".
 7. For screenshot requests ("screenshot", "\u0633\u0643\u0631\u064a\u0646 \u0634\u0648\u062a", "\u0644\u0642\u0637\u0629 \u0634\u0627\u0634\u0629"), ALWAYS use action "screenshot" - NEVER open the Camera app!
 8. Do NOT press "home" or "back" when you are already inside the target app unless you are clearly on the wrong screen.
-9. For "take a screenshot and send it to app X": do "screenshot", then "wait", then "open_app" for X, then attach the newest screenshot from gallery.
+9. For "take a screenshot and send it to app X": call "screenshot" ONCE ONLY (never twice!). If Previous steps already shows "screenshot", IMMEDIATELY call "open_app" for X. Attach ONLY the newest screenshot once, tap Send ONCE, then IMMEDIATELY return "done" so you NEVER send duplicates.
 10. To set an alarm (e.g. 5:00 AM, 7:30 PM), ALWAYS use action "set_alarm" with "x"=hour (0..23), "y"=minute (0..59), and "text"=optional label. NEVER scroll the Clock wheel manually!
 11. To set a countdown timer (e.g. 10 minutes), ALWAYS use action "set_timer" with "x"=total seconds, and "text"=optional label.
 7. Arabic-Indic digits match Western digits: 0=\u0660, 1=\u0661, 2=\u0662, 3=\u0663, 4=\u0664, 5=\u0665, 6=\u0666, 7=\u0667, 8=\u0668, 9=\u0669. Map math words (darb/multiply -> x/*, taqsim/divide -> /, zaid/plus -> +, naqis/minus -> -, yusawi/equals -> =) to the exact visible button.
