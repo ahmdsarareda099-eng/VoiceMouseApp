@@ -99,8 +99,9 @@
             android:textColorHint="@color/vm_text_muted"
             android:textSize="13sp"
             android:inputType="textMultiLine|textCapSentences"
-            android:background="@android:color/transparent"
-            android:padding="8dp" />
+            android:background="@drawable/bg_vm_btn_subtle"
+            android:minHeight="76dp"
+            android:padding="12dp" />
 
         <androidx.appcompat.widget.AppCompatButton
             android:id="@+id/btnRunCmd"
