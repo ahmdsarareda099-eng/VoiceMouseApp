@@ -769,6 +769,12 @@ class MouseOverlayService : Service() {
                             history.add("$step. set_timer(${sec}s ${action.text})")
                             delay(800L)
                         }
+                        "paste" -> {
+                            val focused = a11y.rootInActiveWindow?.findFocus(android.view.accessibility.AccessibilityNodeInfo.FOCUS_INPUT)
+                            val ok = focused?.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_PASTE) ?: false
+                            history.add("$step. paste (ok=$ok)")
+                            delay(500L)
+                        }
                         "long_press" -> {
                     moveToSuspend(action.x, action.y)
                     a11y.performLongPress(action.x, action.y)

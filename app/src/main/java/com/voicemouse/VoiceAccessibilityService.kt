@@ -87,7 +87,19 @@ class VoiceAccessibilityService : AccessibilityService() {
             }
         }
 
-        traverse(root)
+        try {
+            val allWins = windows
+            if (!allWins.isNullOrEmpty()) {
+                allWins.sortedBy { if (it.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_APPLICATION) 1 else 0 }
+                    .forEach { w ->
+                        val wr = w.root ?: return@forEach
+                        if (wr.packageName?.toString() != packageName && w.type != android.view.accessibility.AccessibilityWindowInfo.TYPE_INPUT_METHOD) {
+                            traverse(wr)
+                        }
+                    }
+            }
+        } catch (_: Exception) {}
+        if (items.isEmpty()) traverse(root)
         return if (items.isEmpty()) "EMPTY_SCREEN" else items.joinToString("\n")
     }
 
