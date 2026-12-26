@@ -483,7 +483,17 @@ class MouseOverlayService : Service() {
                         }
                     }
                     destroyRecognizer()
-                    scheduleWakeRestart(650L)
+                    val firstCmd = matches.firstOrNull()?.trim().orEmpty()\n                    if (openSessionMode && firstCmd.isNotBlank()) {
+                        if (isStopWord(firstCmd)) {
+                            openSessionMode = false
+                            showStatus("\u062a\u0645 \u0627\u0644\u0625\u064a\u0642\u0627\u0641", 2500L)
+                            scheduleWakeRestart(700L)
+                        } else {
+                            handleCommand(apiKey, firstCmd)
+                        }
+                    } else {
+                        scheduleWakeRestart(650L)
+                    }
                 }
                 override fun onPartialResults(partialResults: Bundle?) {}
                 override fun onEvent(eventType: Int, params: Bundle?) {}
@@ -888,8 +898,12 @@ class MouseOverlayService : Service() {
                 showStatus("Error: ${e.message}", 2800L)
             } finally {
                 agentJob = null
-            if (openSessionMode) { mainHandler.postDelayed({ scheduleWakeRestart(300L) }, 600L) }
+            if (openSessionMode) {
+                showStatus("\u0623\u0633\u0645\u0639\u0643...", 2000L)
+                mainHandler.postDelayed({ scheduleWakeRestart(250L) }, 450L)
+            } else {
                 returnToStandby(1200L)
+            }
             }
         }
     }
