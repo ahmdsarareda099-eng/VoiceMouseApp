@@ -483,7 +483,8 @@ class MouseOverlayService : Service() {
                         }
                     }
                     destroyRecognizer()
-                    val firstCmd = matches.firstOrNull()?.trim().orEmpty()\n                    if (openSessionMode && firstCmd.isNotBlank()) {
+                    val firstCmd = matches.firstOrNull()?.trim().orEmpty()
+                    if (openSessionMode && firstCmd.isNotBlank()) {
                         if (isStopWord(firstCmd)) {
                             openSessionMode = false
                             showStatus("\u062a\u0645 \u0627\u0644\u0625\u064a\u0642\u0627\u0641", 2500L)
