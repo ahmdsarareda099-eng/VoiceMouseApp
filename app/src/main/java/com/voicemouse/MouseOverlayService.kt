@@ -85,7 +85,7 @@ class MouseOverlayService : Service() {
         }
     }
     private val restartWakeRunnable = Runnable {
-        if (alwaysListenEnabled && !isRunningAgent() && !awaitingCommandAfterWake && micState != STATE_LISTENING) {
+        if (alwaysListenEnabled && !awaitingCommandAfterWake && micState != STATE_LISTENING) {
             startWakeWordLoop()
         }
     }
@@ -96,9 +96,11 @@ class MouseOverlayService : Service() {
     private var openSessionMode = false
     private val pendingSteer = java.util.concurrent.atomic.AtomicReference<String?>(null)
     private fun isStopWord(t: String): Boolean {
-        val l = t.lowercase()
-        return listOf("\u0648\u0642\u0641", "\u062a\u0648\u0642\u0641", "\u062e\u0644\u0627\u0635", "\u062e\u0644\u0635", "\u0646\u0627\u0645", "\u0627\u0633\u0643\u062a", "stop", "cancel").any { l.contains(it) }
+        val words = t.lowercase().split(Regex("[^\\p{L}]+")).filter { it.isNotEmpty() }
+        val stops = setOf("\u0648\u0642\u0641", "\u062a\u0648\u0642\u0641", "\u062e\u0644\u0627\u0635", "\u062e\u0644\u0635", "\u0646\u0627\u0645", "\u0627\u0633\u0643\u062a", "stop", "cancel")
+        return words.size <= 3 && words.any { it in stops }
     }
+    private var currentGoal = ""
     private var micState = STATE_IDLE
     private var alwaysListenEnabled = false
     private var awaitingCommandAfterWake = false
@@ -377,8 +379,8 @@ class MouseOverlayService : Service() {
 
     private fun scheduleWakeRestart(delayMs: Long = 900L) {
         mainHandler.removeCallbacks(restartWakeRunnable)
-        if (alwaysListenEnabled && !isRunningAgent() && !awaitingCommandAfterWake) {
-            setMicState(STATE_WAKE_STANDBY)
+        if (alwaysListenEnabled && !awaitingCommandAfterWake) {
+            if (!isRunningAgent()) setMicState(STATE_WAKE_STANDBY)
             mainHandler.postDelayed(restartWakeRunnable, delayMs)
         }
     }
@@ -427,7 +429,7 @@ class MouseOverlayService : Service() {
     }
 
     private fun startWakeWordLoop() {
-        if (!alwaysListenEnabled || isRunningAgent() || awaitingCommandAfterWake) return
+        if (!alwaysListenEnabled || awaitingCommandAfterWake) return
         val apiKey = getSharedPreferences("voicemouse_prefs", MODE_PRIVATE).getString("api_key", "") ?: ""
         if (apiKey.isBlank() || VoiceAccessibilityService.instance == null) {
             scheduleWakeRestart(2500L)
@@ -435,7 +437,7 @@ class MouseOverlayService : Service() {
         }
 
         destroyRecognizer()
-        setMicState(STATE_WAKE_STANDBY)
+        if (!isRunningAgent()) setMicState(STATE_WAKE_STANDBY)
         speechRecognizer = SpeechRecognizer.createSpeechRecognizer(this).apply {
             setRecognitionListener(object : RecognitionListener {
                 override fun onReadyForSpeech(params: Bundle?) {}
@@ -453,6 +455,24 @@ class MouseOverlayService : Service() {
                 }
                 override fun onResults(results: Bundle?) {
                     val matches = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION) ?: emptyList()
+                    if (isRunningAgent()) {
+                        destroyRecognizer()
+                        val heard = matches.firstOrNull { extractAfterWakeWord(it).first } ?: matches.firstOrNull().orEmpty()
+                        val (woke, rest) = extractAfterWakeWord(heard)
+                        val said = if (woke) rest else heard.trim()
+                        val correction = listOf("\u0644\u0627 ", "\u0644\u0623 ", "\u0628\u062f\u0644 ").any { said.startsWith(it) }
+                        if (isStopWord(said)) {
+                            openSessionMode = false
+                            agentJob?.cancel(); agentJob = null
+                            showStatus("\u062a\u0645 \u0627\u0644\u0625\u064a\u0642\u0627\u0641", 3000L)
+                            returnToStandby(600L)
+                        } else if (said.isNotBlank() && (woke || correction)) {
+                            runAgentLoop(apiKey, said)
+                        } else {
+                            scheduleWakeRestart(300L)
+                        }
+                        return
+                    }
                     for (m in matches) {
                         val (matched, cmd) = extractAfterWakeWord(m)
                         if (isRunningAgent() && m.isNotBlank()) {
@@ -675,12 +695,15 @@ class MouseOverlayService : Service() {
 
         mainHandler.removeCallbacks(restartWakeRunnable)
         destroyRecognizer()
+        val previousGoal = if (isRunningAgent()) currentGoal else ""
+        currentGoal = command
         agentJob?.cancel()
         setMicState(STATE_RUNNING)
         showStatus("Thinking: $command")
 
         var activeCommand = command
         agentJob = serviceScope.launch {
+            val me = coroutineContext[Job]
             val dm = resources.displayMetrics
             val apps = getInstalledAppLabels()
             val appsSummary = apps.take(80).joinToString(", ") { it.first }
@@ -689,6 +712,11 @@ class MouseOverlayService : Service() {
             var screenshotTaken = false
             var lastTapX = -1f
             var lastTapY = -1f
+            var copyX = -1f
+            var copyY = -1f
+            var copyPkg = ""
+            if (previousGoal.isNotBlank()) history.add("CANCELLED_GOAL (context only, do not continue it): $previousGoal")
+            scheduleWakeRestart(300L)
 
             try {
                 val maxStepsLimit = getSharedPreferences("voicemouse_prefs", MODE_PRIVATE).getInt("max_steps", MAX_STEPS).let { if (it <= 0) 9999 else it }
@@ -816,40 +844,67 @@ class MouseOverlayService : Service() {
                             delay(800L)
                         }
                         "paste" -> {
-                            val focused = a11y.rootInActiveWindow?.findFocus(android.view.accessibility.AccessibilityNodeInfo.FOCUS_INPUT)
-                            val ok = focused?.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_PASTE) ?: false
-                            history.add("$step. paste (ok=$ok)")
+                            val btn = a11y.pasteButton()
+                            if (btn != null) {
+                                clearMicFrom(btn.first, btn.second)
+                                val ok = a11y.tapAwait(btn.first, btn.second)
+                                history.add("$step. tapped Paste button (ok=$ok)")
+                            } else if (a11y.pasteFocused()) {
+                                history.add("$step. paste sent. Check the screen; do not paste twice")
+                            } else {
+                                history.add("$step. paste FAILED: long_press inside the editor/terminal, then tap Paste. Do not use type")
+                            }
                             delay(500L)
                         }
                         "long_press" -> {
-                    moveToSuspend(action.x, action.y)
-                    a11y.performLongPress(action.x, action.y)
+                    val node = if (action.id >= 0) a11y.nodeTarget(action.id) else null
+                    val tx = node?.first ?: action.x
+                    val ty = node?.second ?: action.y
+                    if (action.id >= 0 && node == null) { history.add("$step. element gone, look again"); delay(300L); continue }
+                    clearMicFrom(tx, ty)
+                    moveToSuspend(tx, ty)
+                    a11y.performLongPress(tx, ty)
                     history.add("$step. long_press(${action.x.toInt()},${action.y.toInt()})")
                     delay(950L)
                 }
                 "open_app" -> {
                             val ok = launchAppByName(action.appName, apps)
                             history.add("$step. open_app(\"${action.appName}\") -> ${if (ok) "opened" else "not_found"}")
+                            if (ok && action.isFinal) { showStatus("Done", 2000L); break }
                             delay(if (ok) 900L else 300L)
                         }
                         "tap" -> {
-                            val sameTap = stuck && kotlin.math.abs(action.x - lastTapX) < 35f && kotlin.math.abs(action.y - lastTapY) < 35f
-                            if (sameTap) {
+                            val node = if (action.id >= 0) a11y.nodeTarget(action.id) else null
+                            val tx = node?.first ?: action.x
+                            val ty = node?.second ?: action.y
+                            val label = node?.third ?: action.reason.lowercase()
+                            val isCopy = label.contains("copy") || label.contains("\u0646\u0633\u062e")
+                            val nearCopy = pkg == copyPkg && abs(tx - copyX) < 50f && abs(ty - copyY) < 50f
+                            if (action.id >= 0 && node == null) {
+                                history.add("$step. element gone, look again")
+                                delay(300L)
+                            } else if (nearCopy) {
+                                history.add("$step. tap SKIPPED: already copied. Open the target and paste")
+                                delay(250L)
+                            } else if (stuck && abs(tx - lastTapX) < 35f && abs(ty - lastTapY) < 35f) {
                                 history.add("$step. tap SKIPPED (repeated stuck spot! Try scroll or another button)")
                                 delay(250L)
                             } else {
-                                lastTapX = action.x; lastTapY = action.y
-                                moveToSuspend(action.x, action.y)
-                            a11y.performTap(action.x, action.y)
-                            history.add("$step. tap(${action.x.toInt()},${action.y.toInt()})")
-                            delay(550L)
+                                lastTapX = tx; lastTapY = ty
+                                clearMicFrom(tx, ty)
+                                moveToSuspend(tx, ty)
+                                val ok = a11y.tapAwait(tx, ty)
+                                if (ok && isCopy) { copyX = tx; copyY = ty; copyPkg = pkg }
+                                history.add("$step. tap '${label.take(30)}' (ok=$ok)")
+                                delay(550L)
                             }
                         }
                         "type" -> {
-                            if (action.x > 0f || action.y > 0f) {
-                                moveToSuspend(action.x, action.y)
-                            }
-                            val ok = a11y.typeText(action.text, action.x, action.y)
+                            val node = if (action.id >= 0) a11y.nodeTarget(action.id) else null
+                            val tx = node?.first ?: action.x
+                            val ty = node?.second ?: action.y
+                            if (tx > 0f || ty > 0f) moveToSuspend(tx, ty)
+                            val ok = a11y.typeText(action.text, tx, ty)
                             history.add("$step. type(\"${action.text}\") -> ${if (ok) "ok" else "failed"}")
                             delay(400L)
                         }
@@ -898,9 +953,12 @@ class MouseOverlayService : Service() {
                         }
                     }
                 }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
             } catch (e: Exception) {
                 showStatus("Error: ${e.message}", 2800L)
             } finally {
+            if (agentJob === me) {
                 agentJob = null
             if (openSessionMode) {
                 showStatus("\u0623\u0633\u0645\u0639\u0643...", 2000L)
@@ -909,7 +967,20 @@ class MouseOverlayService : Service() {
                 returnToStandby(1200L)
             }
             }
+            }
         }
+    }
+
+    // a gesture that lands on our own mic button would stop the agent
+    private suspend fun clearMicFrom(x: Float, y: Float) {
+        if (micView.visibility != View.VISIBLE) return
+        val loc = IntArray(2)
+        micView.getLocationOnScreen(loc)
+        if (x < loc[0] || x > loc[0] + micView.width || y < loc[1] || y > loc[1] + micView.height) return
+        val shift = micView.height * 2
+        micParams.y += if (y > resources.displayMetrics.heightPixels / 2) -shift else shift
+        windowManager.updateViewLayout(micView, micParams)
+        delay(120L)
     }
 
     private suspend fun moveToSuspend(targetX: Float, targetY: Float) {

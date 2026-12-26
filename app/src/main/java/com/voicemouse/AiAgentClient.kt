@@ -22,13 +22,14 @@ data class AgentAction(
     val y2: Float = 0f,
     val text: String = "",
     val appName: String = "",
-    val reason: String = ""
+    val reason: String = "",
+    val id: Int = -1,
+    val isFinal: Boolean = false
 )
 
 object AiAgentClient {
     @Volatile private var lastW = 1080f
     @Volatile private var lastH = 2400f
-    @Volatile private var lastForceNorm = false
 
 
     private val MODELS = listOf(
@@ -63,16 +64,15 @@ object AiAgentClient {
     ): AgentAction = withContext(Dispatchers.IO) {
         lastW = screenWidth.toFloat()
         lastH = screenHeight.toFloat()
-        lastForceNorm = (!screenshotBase64.isNullOrBlank() && (screenElements == "EMPTY_SCREEN" || screenElements.length < 350))
-
         val nowStr = SimpleDateFormat("yyyy-MM-dd HH:mm (EEEE)", Locale.ENGLISH).format(Date())
         val prompt = """
 You are a reliable autonomous Android agent executing complex multi-step user goals one step at a time.
 
 User goal (Arabic or English): "$command"
 Step: $stepNumber / $maxSteps
-Orientation: ${if (screenWidth > screenHeight) "LANDSCAPE" else "PORTRAIT"}.\nScreen size: ${screenWidth}x${screenHeight}${if (!screenshotBase64.isNullOrBlank()) "\nVISION MODE: When choosing (x,y) from the attached screenshot image (not Screen elements), return normalized 0..1000 coords (x: 0=left..1000=right, y: 0=top..1000=bottom) and set \"norm\": true in JSON." else ""}
-Current cursor: ($cursorX,$cursorY)
+Orientation: ${if (screenWidth > screenHeight) "LANDSCAPE" else "PORTRAIT"}.
+COORDINATES: every x,y,x2,y2 is normalized 0..1000 (both in Screen elements and in the image).
+To tap, long_press or type on a listed element ALWAYS return its number as "id" (example: {"action":"tap","id":12}). Use x,y only for things not listed.
 Current local time: $nowStr
 Current app package: $currentPackage
 Previous steps:
@@ -100,20 +100,24 @@ Strict planning rules:
 14. To open a system setting directly, use action "open_setting" with "text" = wifi | bluetooth | battery | display | sound | apps | location.
 15. STREAMING GUARD: In AI chat apps (Gemini/Claude/ChatGPT/DeepSeek), NEVER tap "Copy" or leave the app while a reply is STILL generating! If a Stop/Cancel generating button is visible OR the code is not yet closed with </html>/```, ALWAYS return action "wait" until generation completely finishes and bottom action buttons (like/dislike/share) appear.
 16. To paste clipboard content into a focused input/editor (Termux/Acode), use action "paste" directly (or tap the visible "Paste" button).
-17. When a button has an exact label in Screen elements (e.g. "Copy", "Share", "Send", "\u0646\u0633\u062e", "\u0625\u0631\u0633\u0627\u0644"), ALWAYS use its exact pixel (x,y) from Screen elements (norm=false) instead of guessing from the image. NEVER confuse Copy (two squares) with Share (three connected dots)!
-18. Right after \n19. COPY GUARD: NEVER tap Copy/\u0646\u0633\u062e twice. After tapping Copy ONCE (or seeing a checkmark / Copied / \u062a\u0645 \u0627\u0644\u0646\u0633\u062e), the code is already in clipboard; IMMEDIATELY move to the next step (open Acode / paste).\n20. CONVERSATIONAL REPLY & LIVE STEERING: If the user is only greeting, checking if you hear them, or asking a question (without asking to tap/open/navigate), return JSON {\\n21. OPEN-ONLY GUARD: If the user only asked to open/enter an app (e.g. open YouTube, go to WhatsApp/store) with NO extra task, call open_app ONCE and IMMEDIATELY return {\"action\":\"done\"} on the next step. NEVER tap the search bar or type the app's own name inside itself."action\":\"reply\",\"text\":\"<short natural Arabic reply>\"} immediately and do NOT touch the screen. If history contains USER_STEER:, STOP the old conflicting path and obey USER_STEER immediately."type" in any chat app when the user asked to send, IMMEDIATELY tap the visible Send button or call "submit" on the very next step.
+17. Copy (two squares) is NOT Share (three connected dots). Pick the listed element by its label and return its id.
+18. After "type" in a chat app when the user asked to send, tap Send or call "submit" on the next step.
+19. Tap Copy only ONCE. A checkmark or "Copied" means it is done: move on to the target app and paste.
+20. If the user only greets or asks a question, return {"action":"reply","text":"<short Arabic reply>"} and do not touch the screen.
+21. OPEN-ONLY: if the whole goal is just to open/enter an app, return open_app with "final":true. NEVER search for the app inside itself. If the goal has more steps, omit "final".
+22. Clipboard content is inserted with "paste" only, never with "type".
 7. Arabic-Indic digits match Western digits: 0=\u0660, 1=\u0661, 2=\u0662, 3=\u0663, 4=\u0664, 5=\u0665, 6=\u0666, 7=\u0667, 8=\u0668, 9=\u0669. Map math words (darb/multiply -> x/*, taqsim/divide -> /, zaid/plus -> +, naqis/minus -> -, yusawi/equals -> =) to the exact visible button.
 8. For alarms or timers with relative time (e.g., "after 2 minutes"), ALWAYS compute the exact target hour and minute from "Current local time" above and set it precisely.
 
 Allowed actions (return ONLY one JSON object, no markdown):
-{"action":"open_app","appName":"exact app name","reason":"short reason"}
-{"action":"tap","x":540,"y":1200,"reason":"short reason"}
-{"action":"long_press","x":540,"y":1200,"reason":"open context menu/hold"}
-{"action":"type","x":540,"y":300,"text":"text to type","reason":"short reason"}
+{"action":"open_app","appName":"exact app name","final":false,"reason":"short reason"}
+{"action":"tap","x":500,"y":500,"reason":"short reason"}
+{"action":"long_press","x":500,"y":500,"reason":"open context menu/hold"}
+{"action":"type","x":500,"y":120,"text":"text to type","reason":"short reason"}
 {"action":"submit","reason":"press IME search/enter"}
 {"action":"scroll_down","reason":"reveal more items"}
 {"action":"scroll_up","reason":"scroll back up"}
-{"action":"swipe","x":540,"y":1600,"x2":540,"y2":400,"reason":"short reason"}
+{"action":"swipe","x":500,"y":750,"x2":500,"y2":250,"reason":"short reason"}
 {"action":"back","reason":"go back"}
 {"action":"home","reason":"go home"}
 {"action":"wait","reason":"wait for loading"}
@@ -133,8 +137,8 @@ Allowed actions (return ONLY one JSON object, no markdown):
             }))
             put("generationConfig", JSONObject().apply {
                 put("temperature", 0.1)
-                put("maxOutputTokens", 150)
-                put("maxOutputTokens", 150)
+                put("maxOutputTokens", 400)
+                put("maxOutputTokens", 400)
                 put("responseMimeType", "application/json")
             })
         }.toString().toRequestBody("application/json".toMediaType())
@@ -201,9 +205,9 @@ Allowed actions (return ONLY one JSON object, no markdown):
             val j = JSONObject(cleaned.substring(start, end + 1))
             val act = j.optString("action", "").trim().lowercase()
             if (act.isEmpty()) return null
-            val isNorm = j.optBoolean("norm", false) || lastForceNorm
-            fun nx(k: String): Float { val v = j.optDouble(k, 0.0).toFloat(); return (if (isNorm && v in 0f..1000f) (v / 1000f) * lastW else v).coerceIn(0f, lastW) }
-            fun ny(k: String): Float { val v = j.optDouble(k, 0.0).toFloat(); return (if (isNorm && v in 0f..1000f) (v / 1000f) * lastH else v).coerceIn(0f, lastH) }
+            val keep = act == "set_alarm" || act == "set_timer"
+            fun nx(k: String): Float { val v = j.optDouble(k, 0.0).toFloat(); return if (keep) v else v.coerceIn(0f, 1000f) / 1000f * lastW }
+            fun ny(k: String): Float { val v = j.optDouble(k, 0.0).toFloat(); return if (keep) v else v.coerceIn(0f, 1000f) / 1000f * lastH }
             AgentAction(
                 action = act,
                 x = nx("x"),
@@ -212,7 +216,9 @@ Allowed actions (return ONLY one JSON object, no markdown):
                 y2 = ny("y2"),
                 text = j.optString("text", ""),
                 appName = j.optString("appName", ""),
-                reason = j.optString("reason", "")
+                reason = j.optString("reason", ""),
+                id = j.optInt("id", -1),
+                isFinal = j.optBoolean("final", false)
             )
         } catch (_: Exception) {
             null

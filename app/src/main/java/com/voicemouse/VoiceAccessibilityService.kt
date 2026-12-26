@@ -47,10 +47,43 @@ class VoiceAccessibilityService : AccessibilityService() {
         return rootInActiveWindow?.packageName?.toString() ?: "unknown"
     }
 
+    private val lastNodes = mutableListOf<AccessibilityNodeInfo>()
+
+    fun nodeTarget(id: Int): Triple<Float, Float, String>? {
+        val n = lastNodes.getOrNull(id) ?: return null
+        if (!n.refresh() || !n.isVisibleToUser) return null
+        val r = Rect()
+        n.getBoundsInScreen(r)
+        if (r.isEmpty) return null
+        val label = listOfNotNull(n.text, n.contentDescription, n.viewIdResourceName).joinToString(" ").lowercase()
+        return Triple(r.exactCenterX(), r.exactCenterY(), label)
+    }
+
+    fun pasteButton(): Triple<Float, Float, String>? {
+        val i = lastNodes.indexOfFirst { n ->
+            !n.isEditable && listOf(n.text, n.contentDescription).any {
+                val s = it?.toString()?.trim()?.lowercase()
+                s == "paste" || s == "\u0644\u0635\u0642"
+            }
+        }
+        return if (i < 0) null else nodeTarget(i)
+    }
+
+    fun pasteFocused(): Boolean =
+        findFocus(AccessibilityNodeInfo.FOCUS_INPUT)?.performAction(AccessibilityNodeInfo.ACTION_PASTE) ?: false
+
+    suspend fun tapAwait(x: Float, y: Float): Boolean = suspendCancellableCoroutine { cont ->
+        performTap(x, y) { ok -> if (cont.isActive) cont.resume(ok) }
+    }
+
     fun dumpScreenElements(maxItems: Int = 120): String {
         val root = rootInActiveWindow ?: return "NO_ACTIVE_WINDOW"
         val items = mutableListOf<String>()
         val rect = Rect()
+        lastNodes.clear()
+        val real = android.util.DisplayMetrics().also {
+            (getSystemService(WINDOW_SERVICE) as android.view.WindowManager).defaultDisplay.getRealMetrics(it)
+        }
 
         fun traverse(node: AccessibilityNodeInfo?) {
             if (node == null || items.size >= maxItems) return
@@ -67,7 +100,7 @@ class VoiceAccessibilityService : AccessibilityService() {
                 if (rect.width() > 0 && rect.height() > 0) {
                     val cx = rect.centerX()
                     val cy = rect.centerY()
-                    val clean = label.replace("\n", " ").take(45)
+                    val clean = label.ifEmpty { node.viewIdResourceName?.substringAfterLast('/').orEmpty() }.replace("\n", " ").take(45)
                     val tag = when {
                         node.isEditable -> "edit"
                         node.isClickable -> "click"
@@ -78,7 +111,8 @@ class VoiceAccessibilityService : AccessibilityService() {
                             if (node.isSelected) append("|SEL")
                             if (!node.isEnabled) append("|DIS")
                         }
-                        items.add("[$tag$st] ($cx,$cy) \"$clean\"")
+                        items.add("#${lastNodes.size} [$tag$st] (${cx * 1000 / real.widthPixels},${cy * 1000 / real.heightPixels}) \"$clean\"")
+                lastNodes.add(node)
                 }
             }
             for (i in 0 until node.childCount) {
