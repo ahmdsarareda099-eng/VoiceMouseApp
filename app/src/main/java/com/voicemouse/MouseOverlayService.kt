@@ -679,6 +679,7 @@ class MouseOverlayService : Service() {
         setMicState(STATE_RUNNING)
         showStatus("Thinking: $command")
 
+        var activeCommand = command
         agentJob = serviceScope.launch {
             val dm = resources.displayMetrics
             val apps = getInstalledAppLabels()
@@ -702,7 +703,7 @@ class MouseOverlayService : Service() {
                 val shotB64 = a11y.captureScreenBase64(maxWidth = 768, quality = 60)
                 val action = AiAgentClient.decideAction(
                         apiKey = listOf(apiKey, getSharedPreferences("voicemouse_prefs", MODE_PRIVATE).getString("api_key_2", "").orEmpty()).filter { it.isNotBlank() }.joinToString(","),
-                        command = command,
+                        command = activeCommand,
                         screenWidth = android.util.DisplayMetrics().also { windowManager.defaultDisplay.getRealMetrics(it) }.widthPixels,
                         screenHeight = android.util.DisplayMetrics().also { windowManager.defaultDisplay.getRealMetrics(it) }.heightPixels,
                         cursorX = currentX.toInt(),
@@ -721,7 +722,9 @@ class MouseOverlayService : Service() {
 
                     val liveSteer = pendingSteer.getAndSet(null)
                 if (!liveSteer.isNullOrBlank()) {
-                    history.add("$step. USER_STEER: $liveSteer (follow this NOW)")
+                    activeCommand = liveSteer
+                    history.clear()
+                    history.add("NEW_COMMAND: $liveSteer")
                     showStatus("-> $liveSteer", 2500L)
                     continue
                 }
