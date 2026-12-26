@@ -100,6 +100,8 @@ Strict planning rules:
 14. To open a system setting directly, use action "open_setting" with "text" = wifi | bluetooth | battery | display | sound | apps | location.
 15. STREAMING GUARD: In AI chat apps (Gemini/Claude/ChatGPT/DeepSeek), NEVER tap "Copy" or leave the app while a reply is STILL generating! If a Stop/Cancel generating button is visible OR the code is not yet closed with </html>/```, ALWAYS return action "wait" until generation completely finishes and bottom action buttons (like/dislike/share) appear.
 16. To paste clipboard content into a focused input/editor (Termux/Acode), use action "paste" directly (or tap the visible "Paste" button).
+17. When a button has an exact label in Screen elements (e.g. "Copy", "Share", "Send", "\u0646\u0633\u062e", "\u0625\u0631\u0633\u0627\u0644"), ALWAYS use its exact pixel (x,y) from Screen elements (norm=false) instead of guessing from the image. NEVER confuse Copy (two squares) with Share (three connected dots)!
+18. Right after "type" in any chat app when the user asked to send, IMMEDIATELY tap the visible Send button or call "submit" on the very next step.
 7. Arabic-Indic digits match Western digits: 0=\u0660, 1=\u0661, 2=\u0662, 3=\u0663, 4=\u0664, 5=\u0665, 6=\u0666, 7=\u0667, 8=\u0668, 9=\u0669. Map math words (darb/multiply -> x/*, taqsim/divide -> /, zaid/plus -> +, naqis/minus -> -, yusawi/equals -> =) to the exact visible button.
 8. For alarms or timers with relative time (e.g., "after 2 minutes"), ALWAYS compute the exact target hour and minute from "Current local time" above and set it precisely.
 
