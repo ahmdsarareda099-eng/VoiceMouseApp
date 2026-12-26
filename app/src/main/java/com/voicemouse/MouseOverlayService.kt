@@ -668,7 +668,7 @@ class MouseOverlayService : Service() {
                     val curHash = elements.hashCode()
                 val stuck = (step > 1 && curHash == prevScreenHash)
                 prevScreenHash = curHash
-                val shotB64 = if (elements.length < 350 || stuck) a11y.captureScreenBase64() else null
+                val shotB64 = a11y.captureScreenBase64(maxWidth = 768, quality = 60)
                 val action = AiAgentClient.decideAction(
                         apiKey = listOf(apiKey, getSharedPreferences("voicemouse_prefs", MODE_PRIVATE).getString("api_key_2", "").orEmpty()).filter { it.isNotBlank() }.joinToString(","),
                         command = command,
