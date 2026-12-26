@@ -11,8 +11,8 @@ android {
         applicationId = "com.voicemouse"
         minSdk = 26
         targetSdk = 34
-        versionCode = 35
-        versionName = "1.8.5"
+        versionCode = 36
+        versionName = "1.9.0"
     }
 
     signingConfigs {

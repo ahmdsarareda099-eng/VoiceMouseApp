@@ -93,6 +93,12 @@ class MouseOverlayService : Service() {
     private var speechRecognizer: SpeechRecognizer? = null
     private val serviceScope = CoroutineScope(Dispatchers.Main + SupervisorJob())
     private var agentJob: Job? = null
+    private var openSessionMode = false
+    private val pendingSteer = java.util.concurrent.atomic.AtomicReference<String?>(null)
+    private fun isStopWord(t: String): Boolean {
+        val l = t.lowercase()
+        return listOf("\u0648\u0642\u0641", "\u062a\u0648\u0642\u0641", "\u062e\u0644\u0627\u0635", "\u062e\u0644\u0635", "\u0646\u0627\u0645", "\u0627\u0633\u0643\u062a", "stop", "cancel").any { l.contains(it) }
+    }
     private var micState = STATE_IDLE
     private var alwaysListenEnabled = false
     private var awaitingCommandAfterWake = false
@@ -449,6 +455,20 @@ class MouseOverlayService : Service() {
                     val matches = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION) ?: emptyList()
                     for (m in matches) {
                         val (matched, cmd) = extractAfterWakeWord(m)
+                        if (isRunningAgent() && m.isNotBlank()) {
+                            destroyRecognizer()
+                            if (isStopWord(m)) {
+                                openSessionMode = false
+                                agentJob?.cancel(); agentJob = null
+                                showStatus("\u062a\u0645 \u0627\u0644\u0625\u064a\u0642\u0627\u0641", 3000L)
+                            } else {
+                                pendingSteer.set(m)
+                                showStatus("-> $m", 2500L)
+                            }
+                            scheduleWakeRestart(500L)
+                            return
+                        }
+                        if (matched) { openSessionMode = true }
                         if (matched) {
                             destroyRecognizer()
                             if (cmd.isNotBlank()) {
@@ -688,7 +708,19 @@ class MouseOverlayService : Service() {
                     val detail = action.appName.ifBlank { action.text }
                     showStatus("$step/${if (maxStepsLimit >= 9999) "\u221e" else maxStepsLimit}: ${action.action} $detail")
 
-                    when (action.action) {
+                    val liveSteer = pendingSteer.getAndSet(null)
+                if (!liveSteer.isNullOrBlank()) {
+                    history.add("$step. USER_STEER: $liveSteer (follow this NOW)")
+                    showStatus("-> $liveSteer", 2500L)
+                    continue
+                }
+                when (action.action) {
+                    "reply" -> {
+                        val rt = action.text.ifBlank { "\u0625\u064a\u0647 \u0633\u0627\u0645\u0639\u0643" }
+                        showStatus(rt, 6000L)
+                        history.add("$step. reply: $rt")
+                        break
+                    }
                         "screenshot" -> {
                             if (!screenshotTaken) {
                                 screenshotTaken = true
@@ -856,6 +888,7 @@ class MouseOverlayService : Service() {
                 showStatus("Error: ${e.message}", 2800L)
             } finally {
                 agentJob = null
+            if (openSessionMode) { mainHandler.postDelayed({ scheduleWakeRestart(300L) }, 600L) }
                 returnToStandby(1200L)
             }
         }
