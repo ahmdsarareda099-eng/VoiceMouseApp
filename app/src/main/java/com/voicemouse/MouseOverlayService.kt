@@ -58,6 +58,7 @@ class MouseOverlayService : Service() {
         private const val MAX_STEPS = 25
         const val ACTION_RUN_COMMAND = "com.voicemouse.ACTION_RUN_COMMAND"
         const val EXTRA_COMMAND = "extra_command"
+        const val ACTION_TALK = "com.voicemouse.ACTION_TALK"
         private const val STATE_IDLE = 0
         private const val STATE_LISTENING = 1
         private const val STATE_RUNNING = 2
@@ -107,6 +108,91 @@ class MouseOverlayService : Service() {
     private var commandRetries = 0
 
     override fun onBind(intent: Intent?): IBinder? = null
+
+    // ---------------- SND 2.1: talk, confirmation ----------------
+
+    fun talk() {
+        mainHandler.post { onMicTap() }
+    }
+
+    /** Text describing the action when it needs the user's approval, otherwise null. */
+    private fun sndRisk(name: String, label: String, pkg: String): String? {
+        if (getSharedPreferences("voicemouse_prefs", MODE_PRIVATE).getBoolean("yolo_mode", false)) return null
+        if (name == "share_latest_screenshot") return "\u0645\u0634\u0627\u0631\u0643\u0629 \u0622\u062E\u0631 \u0635\u0648\u0631\u0629"
+        if (name == "submit") {
+            val chat = listOf("whatsapp", "telegram", "messag", "mms", "android.gm", "mail", "instagram",
+                "twitter", "facebook", "discord", "snapchat", "signal")
+            return if (chat.any { pkg.contains(it, true) }) "\u0625\u0631\u0633\u0627\u0644 \u0627\u0644\u0631\u0633\u0627\u0644\u0629" else null
+        }
+        if (name != "tap" && name != "long_press") return null
+        val words = listOf("send", "delete", "remove", "pay", "buy", "purchase", "order", "publish", "post",
+            "transfer", "uninstall", "reset", "confirm", "\u0625\u0631\u0633\u0627\u0644", "\u0627\u0631\u0633\u0627\u0644", "\u0623\u0631\u0633\u0644",
+            "\u062D\u0630\u0641", "\u0645\u0633\u062D", "\u062F\u0641\u0639", "\u0634\u0631\u0627\u0621", "\u0646\u0634\u0631", "\u062A\u062D\u0648\u064A\u0644",
+            "\u062A\u0623\u0643\u064A\u062F", "\u0625\u0644\u063A\u0627\u0621 \u0627\u0644\u062A\u062B\u0628\u064A\u062A")
+        val low = label.lowercase()
+        return if (words.any { low.contains(it) }) "\u0636\u063A\u0637: " + label.take(40) else null
+    }
+
+    private suspend fun sndConfirm(what: String): Boolean {
+        var box: android.widget.LinearLayout? = null
+        return try {
+            kotlinx.coroutines.withTimeoutOrNull(30000L) {
+                suspendCancellableCoroutine<Boolean> { cont ->
+                    val dm = resources.displayMetrics
+                    val d = dm.density
+                    val panel = android.widget.LinearLayout(this@MouseOverlayService).apply {
+                        orientation = android.widget.LinearLayout.VERTICAL
+                        layoutDirection = View.LAYOUT_DIRECTION_RTL
+                        setPadding((18 * d).toInt(), (16 * d).toInt(), (18 * d).toInt(), (16 * d).toInt())
+                        background = GradientDrawable().apply {
+                            setColor(Color.parseColor("#F5141B29"))
+                            cornerRadius = 24f * d
+                            setStroke((1 * d).toInt(), Color.parseColor("#8022D3EE"))
+                        }
+                    }
+                    panel.addView(TextView(this@MouseOverlayService).apply {
+                        text = "SND \u2022 \u0647\u0644 \u0623\u0646\u0641\u0651\u0630\u061F\n$what"
+                        textSize = 15f
+                        setTextColor(Color.WHITE)
+                    })
+                    val buttons = android.widget.LinearLayout(this@MouseOverlayService)
+                    fun button(name: String, color: String, answer: Boolean) {
+                        val b = TextView(this@MouseOverlayService).apply {
+                            text = name
+                            textSize = 16f
+                            gravity = Gravity.CENTER
+                            setTextColor(Color.WHITE)
+                            setPadding(0, (12 * d).toInt(), 0, (12 * d).toInt())
+                            background = GradientDrawable().apply {
+                                setColor(Color.parseColor(color))
+                                cornerRadius = 18f * d
+                            }
+                            setOnClickListener { if (cont.isActive) cont.resume(answer) }
+                        }
+                        buttons.addView(b, android.widget.LinearLayout.LayoutParams(0, -2, 1f).apply {
+                            setMargins((4 * d).toInt(), (12 * d).toInt(), (4 * d).toInt(), 0)
+                        })
+                    }
+                    button("\u0646\u0641\u0651\u0630", "#FF059669", true)
+                    button("\u0625\u0644\u063A\u0627\u0621", "#FFE11D48", false)
+                    panel.addView(buttons, android.widget.LinearLayout.LayoutParams(-1, -2))
+                    val lp = WindowManager.LayoutParams(
+                        (dm.widthPixels * 0.9f).toInt(),
+                        WindowManager.LayoutParams.WRAP_CONTENT,
+                        WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+                        WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
+                        PixelFormat.TRANSLUCENT
+                    )
+                    lp.gravity = Gravity.CENTER
+                    windowManager.addView(panel, lp)
+                    box = panel
+                }
+            } ?: false
+        } finally {
+            box?.let { if (it.isAttachedToWindow) windowManager.removeView(it) }
+        }
+    }
+
 
     // ---------------- SND live ----------------
 
@@ -177,7 +263,11 @@ Rules:
             silenceMs = prefs.getInt("silence_ms", 800),
             steer = prefs.getBoolean("steer_mode", true),
             aec = prefs.getBoolean("aec", true),
-            instruction = instruction
+            instruction = instruction,
+            speaker = prefs.getString("voice_reply", "off").orEmpty().let {
+                if (it == "gemini" || it == "system") SndVoice(this, it, prefs.getBoolean("aec", true)) else null
+            },
+            idleEnd = prefs.getBoolean("idle_end", true) && prefs.getString("listen_mode", "smart") != "direct"
         )
         var mine: SndLiveEngine? = null
         val engine = SndLiveEngine(cfg, serviceScope, object : SndHost {
@@ -185,7 +275,7 @@ Rules:
 
             override suspend fun frame(): String? {
                 val a11y = VoiceAccessibilityService.instance ?: return null
-                return if (a11y.hasPasswordField()) null else a11y.captureScreenBase64(maxWidth = 768, quality = 55)
+                return if (a11y.hasPasswordField() || a11y.getCurrentPackageName() == packageName) null else a11y.captureScreenBase64(maxWidth = 768, quality = 55)
             }
 
             override fun bubble(text: String) = showBubble(text)
@@ -301,6 +391,11 @@ Rules:
         if (id >= 0 && node == null) return screenResult(false, "element gone, look again")
         if ((name == "tap" || name == "long_press") && id < 0 && !(args.has("x") && args.has("y"))) {
             return screenResult(false, "give an id or both x and y")
+        }
+
+        val risk = sndRisk(name, node?.third.orEmpty(), a11y.getCurrentPackageName())
+        if (risk != null && !sndConfirm(risk)) {
+            return screenResult(false, "the user declined: do not retry, ask what they want instead")
         }
 
         var ok = true
@@ -443,6 +538,10 @@ Rules:
             stopSelf()
             return START_NOT_STICKY
         }
+        if (intent?.action == ACTION_TALK) {
+            mainHandler.postDelayed({ if (live?.listening != true) startCommandListening() }, 300L)
+            return START_STICKY
+        }
         if (intent?.action == ACTION_RUN_COMMAND) {
             val cmd = intent.getStringExtra(EXTRA_COMMAND)?.trim().orEmpty()
             if (cmd.isNotEmpty()) {
@@ -532,7 +631,7 @@ Rules:
             scheduleWakeRestart(600L)
         } else {
             setMicState(STATE_IDLE)
-            showStatus("SND v2.0.0 Ready", 2200L)
+            showStatus("SND v2.1.0 Ready", 2200L)
         }
     }
 
@@ -683,6 +782,7 @@ Rules:
 
     private fun setMicState(state: Int) {
         micState = state
+        SndStatus.state = state
         micView.state = state
         micView.alpha = when (state) {
             STATE_IDLE -> 0.65f
@@ -1224,6 +1324,8 @@ Rules:
                                 history.add("$step. tap SKIPPED (repeated stuck spot! Try scroll or another button)")
                                 delay(250L)
                             } else {
+                                val risk = sndRisk("tap", label, pkg)
+                                if (risk != null && !sndConfirm(risk)) break
                                 lastTapX = tx; lastTapY = ty
                                 clearMicFrom(tx, ty)
                                 moveToSuspend(tx, ty)
@@ -1243,6 +1345,8 @@ Rules:
                             delay(400L)
                         }
                         "submit" -> {
+                            val risk = sndRisk("submit", "", pkg)
+                            if (risk != null && !sndConfirm(risk)) break
                             val ok = a11y.submitFocused()
                             history.add("$step. submit -> ${if (ok) "ok" else "failed"}")
                             delay(600L)
@@ -1356,6 +1460,7 @@ Rules:
     override fun onDestroy() {
         alwaysListenEnabled = false
         live?.stop("destroy")
+        SndStatus.state = 0
         mainHandler.removeCallbacks(hideBubble)
         bubbleView?.let { if (it.isAttachedToWindow) windowManager.removeView(it) }
         mainHandler.removeCallbacks(hideStatusRunnable)

@@ -33,7 +33,9 @@ data class SndConfig(
     val silenceMs: Int,
     val steer: Boolean,
     val aec: Boolean,
-    val instruction: String
+    val instruction: String,
+    val speaker: SndVoice?,
+    val idleEnd: Boolean
 )
 
 interface SndHost {
@@ -111,7 +113,7 @@ class SndLiveEngine(
                 val quiet = SystemClock.elapsedRealtime() - lastActivity
                 val idle = waiting == 0 && pendingText.isEmpty()
                 // typed-only sessions close 30s after the answer, voice sessions after 2 quiet minutes
-                if (idle && ((!micOn && !serverBusy && quiet > 30000L) || quiet > 120000L)) stop("idle")
+                if (idle && ((!micOn && !serverBusy && quiet > 30000L) || (cfg.idleEnd && quiet > 120000L))) stop("idle")
             }
         }
         if (withMic) enableMic()
@@ -140,6 +142,7 @@ class SndLiveEngine(
         calls.close()
         socket?.close(1000, null)
         socket = null
+        cfg.speaker?.release()
         host.ended(reason)
     }
 
@@ -274,14 +277,23 @@ class SndLiveEngine(
                 host.bubble(said.toString())
             }
         }
-        // audio parts are ignored on purpose: spoken replies are off in phase 1
+        content.optJSONObject("modelTurn")?.optJSONArray("parts")?.let { parts ->
+            for (i in 0 until parts.length()) {
+                val data = parts.optJSONObject(i)?.optJSONObject("inlineData")?.optString("data").orEmpty()
+                if (data.isNotEmpty()) cfg.speaker?.play(data)
+            }
+        }
         if (content.has("modelTurn")) {
             touch()
             serverBusy = true
         }
-        if (content.optBoolean("interrupted")) said.setLength(0)
+        if (content.optBoolean("interrupted")) {
+            said.setLength(0)
+            cfg.speaker?.interrupt()
+        }
         if (content.optBoolean("turnComplete")) {
             touch()
+            cfg.speaker?.say(said.toString())
             said.setLength(0)
             reconnects = 0
             serverBusy = content.optString("interactionStatus") == "IN_PROGRESS"
@@ -354,7 +366,7 @@ class SndLiveEngine(
                     if (n < 0) break
                     if (n > 0) SndLevel.update(buf, n)
                     val ws = socket
-                    if (n > 0 && ready && ws != null && ws.queueSize() < 500000L) {
+                    if (n > 0 && ready && cfg.speaker?.blocksMic != true && ws != null && ws.queueSize() < 500000L) {
                         val data = Base64.encodeToString(buf, 0, n, Base64.NO_WRAP)
                         ws.send("{\"realtimeInput\":{\"audio\":{\"mimeType\":\"audio/pcm;rate=16000\",\"data\":\"$data\"}}}")
                     }

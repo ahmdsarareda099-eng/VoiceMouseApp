@@ -36,6 +36,40 @@ class VoiceAccessibilityService : AccessibilityService() {
     override fun onInterrupt() {
     }
 
+    private var volumeFired = false
+    private var volumeHeld = false
+    private val volumeHandler = android.os.Handler(android.os.Looper.getMainLooper())
+    private val volumeTalk = Runnable {
+        volumeFired = true
+        MouseOverlayService.instance?.talk()
+    }
+
+    // long press on volume down talks; a short press still lowers the volume
+    override fun onKeyEvent(event: android.view.KeyEvent): Boolean {
+        if (event.keyCode != android.view.KeyEvent.KEYCODE_VOLUME_DOWN) return false
+        if (event.action == android.view.KeyEvent.ACTION_DOWN) {
+            if (event.repeatCount > 0) return volumeHeld
+            val on = getSharedPreferences("voicemouse_prefs", MODE_PRIVATE).getBoolean("vol_talk", false)
+            volumeHeld = on && MouseOverlayService.instance != null
+            if (volumeHeld) {
+                volumeFired = false
+                volumeHandler.postDelayed(volumeTalk, 500L)
+            }
+            return volumeHeld
+        }
+        if (!volumeHeld) return false
+        volumeHeld = false
+        volumeHandler.removeCallbacks(volumeTalk)
+        if (!volumeFired) {
+            (getSystemService(AUDIO_SERVICE) as android.media.AudioManager).adjustSuggestedStreamVolume(
+                android.media.AudioManager.ADJUST_LOWER,
+                android.media.AudioManager.USE_DEFAULT_STREAM_TYPE,
+                android.media.AudioManager.FLAG_SHOW_UI)
+        }
+        return true
+    }
+
+
     override fun onDestroy() {
         SndFx.release(this)
         if (instance === this) {
