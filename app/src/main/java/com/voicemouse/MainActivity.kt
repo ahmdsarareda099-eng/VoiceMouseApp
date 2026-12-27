@@ -184,7 +184,7 @@ class MainActivity : AppCompatActivity() {
 
         val shortcuts = row().apply { gravity = Gravity.CENTER }
         val items = listOf(
-            (if (prefs.getBoolean("yolo_mode", false)) "YOLO" else "\u0627\u0633\u0623\u0644\u0646\u064A \u0623\u0648\u0644\u0627\u064B") to { pickSafety() },
+            (if (prefs.getBoolean("yolo_mode", true)) "YOLO" else "\u0627\u0633\u0623\u0644\u0646\u064A \u0623\u0648\u0644\u0627\u064B") to { pickSafety() },
             languageName() to { pickLanguage() },
             modeName() to { pickMode() })
         for ((name, action) in items) {
@@ -245,7 +245,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun isActive(): Boolean = MouseOverlayService.instance != null &&
-        (SndStatus.state == 1 || SndStatus.state == 2 || prefs.getString("listen_mode", "smart") == "wake")
+        (SndStatus.state == 1 || SndStatus.state == 2 || false)
 
     private fun refreshState() {
         val label = statusLabel ?: return
@@ -258,7 +258,7 @@ class MainActivity : AppCompatActivity() {
         label.text = when (state) {
             1 -> "\u064A\u0633\u0645\u0639\u0643 \u0627\u0644\u0622\u0646"
             2 -> "\u064A\u0646\u0641\u0651\u0630..."
-            3 -> "\u0642\u0644 \u00AB\u064A\u0627 \u0645\u0627\u0648\u0633\u00BB"
+            3 -> "\u062C\u0627\u0647\u0632 \u0645\u062A\u0649 \u0645\u0627 \u0623\u0631\u062F\u062A"
             else -> "\u062C\u0627\u0647\u0632 \u0645\u062A\u0649 \u0645\u0627 \u0623\u0631\u062F\u062A"
         }
         dot?.alpha = if (running) 1f else 0.35f
@@ -341,7 +341,6 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun modeName() = when (prefs.getString("listen_mode", "smart")) {
-        "wake" -> "Wake"
         "direct" -> "\u0645\u0628\u0627\u0634\u0631"
         "text" -> "\u0643\u062A\u0627\u0628\u0629"
         else -> "\u0630\u0643\u064A"
@@ -371,7 +370,7 @@ class MainActivity : AppCompatActivity() {
         Triple("en", "English", "")))
 
     private fun pickSafety() {
-        val current = if (prefs.getBoolean("yolo_mode", false)) "yolo" else "ask"
+        val current = if (prefs.getBoolean("yolo_mode", true)) "yolo" else "ask"
         sndSheet(this, p, "\u0648\u0636\u0639 \u0627\u0644\u0623\u0645\u0627\u0646", listOf(
             Triple("ask", "\u0627\u0633\u0623\u0644\u0646\u064A \u0623\u0648\u0644\u0627\u064B", "\u062A\u0623\u0643\u064A\u062F \u0642\u0628\u0644 \u0627\u0644\u0625\u0631\u0633\u0627\u0644 \u0648\u0627\u0644\u062D\u0630\u0641 \u0648\u0627\u0644\u062F\u0641\u0639"),
             Triple("yolo", "YOLO", "\u062A\u0646\u0641\u064A\u0630 \u062F\u0648\u0646 \u0623\u064A \u062A\u0623\u0643\u064A\u062F")), current) {
@@ -383,12 +382,11 @@ class MainActivity : AppCompatActivity() {
     private fun pickMode() {
         sndSheet(this, p, "\u0648\u0636\u0639 \u0627\u0644\u0627\u0633\u062A\u0645\u0627\u0639", listOf(
             Triple("smart", "\u0630\u0643\u064A", "\u062C\u0644\u0633\u0629 \u0635\u0648\u062A\u064A\u0629 \u062A\u0646\u062A\u0647\u064A \u0639\u0646\u062F \u0627\u0644\u0647\u062F\u0648\u0621"),
-            Triple("wake", "Wake", "\u064A\u0646\u062A\u0638\u0631 \u00AB\u064A\u0627 \u0645\u0627\u0648\u0633\u00BB"),
             Triple("direct", "\u0645\u0628\u0627\u0634\u0631", "\u062C\u0644\u0633\u0629 \u0645\u0641\u062A\u0648\u062D\u0629 \u062D\u062A\u0649 \u062A\u0648\u0642\u0641\u0647\u0627"),
             Triple("text", "\u0643\u062A\u0627\u0628\u0629", "\u0628\u062F\u0648\u0646 \u0645\u064A\u0643\u0631\u0648\u0641\u0648\u0646")),
             prefs.getString("listen_mode", "smart") ?: "smart") {
-            prefs.edit().putString("listen_mode", it).putBoolean("always_listen", it == "wake").apply()
-            MouseOverlayService.instance?.updateAlwaysListen(it == "wake")
+            prefs.edit().putString("listen_mode", it).putBoolean("always_listen", false).apply()
+            MouseOverlayService.instance?.updateAlwaysListen(false)
             showPage(settingsOpen)
         }
     }
@@ -470,7 +468,7 @@ class MainActivity : AppCompatActivity() {
             gravity = Gravity.CENTER
             textDirection = View.TEXT_DIRECTION_LTR
         }, -1, -2, 20)
-        list.add(sndText(this, "SND v2.1.0", 12f, p.muted).apply { gravity = Gravity.CENTER }, -1, -2, 4)
+        list.add(sndText(this, "SND v2.1.1", 12f, p.muted).apply { gravity = Gravity.CENTER }, -1, -2, 4)
     }
 
     private fun save(key: String, value: String) {

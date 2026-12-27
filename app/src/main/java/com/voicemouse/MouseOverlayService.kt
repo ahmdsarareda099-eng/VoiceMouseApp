@@ -117,17 +117,18 @@ class MouseOverlayService : Service() {
 
     /** Text describing the action when it needs the user's approval, otherwise null. */
     private fun sndRisk(name: String, label: String, pkg: String): String? {
-        if (getSharedPreferences("voicemouse_prefs", MODE_PRIVATE).getBoolean("yolo_mode", false)) return null
+        if (getSharedPreferences("voicemouse_prefs", MODE_PRIVATE).getBoolean("yolo_mode", true)) return null
         if (name == "share_latest_screenshot") return "\u0645\u0634\u0627\u0631\u0643\u0629 \u0622\u062E\u0631 \u0635\u0648\u0631\u0629"
         if (name == "submit") {
             val chat = listOf("whatsapp", "telegram", "messag", "mms", "android.gm", "mail", "instagram",
                 "twitter", "facebook", "discord", "snapchat", "signal")
             return if (chat.any { pkg.contains(it, true) }) "\u0625\u0631\u0633\u0627\u0644 \u0627\u0644\u0631\u0633\u0627\u0644\u0629" else null
         }
+        if (pkg.contains("calculator", true)) return null
         if (name != "tap" && name != "long_press") return null
         val words = listOf("send", "delete", "remove", "pay", "buy", "purchase", "order", "publish", "post",
             "transfer", "uninstall", "reset", "confirm", "\u0625\u0631\u0633\u0627\u0644", "\u0627\u0631\u0633\u0627\u0644", "\u0623\u0631\u0633\u0644",
-            "\u062D\u0630\u0641", "\u0645\u0633\u062D", "\u062F\u0641\u0639", "\u0634\u0631\u0627\u0621", "\u0646\u0634\u0631", "\u062A\u062D\u0648\u064A\u0644",
+            "\u062D\u0630\u0641", "\u062F\u0641\u0639", "\u0634\u0631\u0627\u0621", "\u0646\u0634\u0631", "\u062A\u062D\u0648\u064A\u0644",
             "\u062A\u0623\u0643\u064A\u062F", "\u0625\u0644\u063A\u0627\u0621 \u0627\u0644\u062A\u062B\u0628\u064A\u062A")
         val low = label.lowercase()
         return if (words.any { low.contains(it) }) "\u0636\u063A\u0637: " + label.take(40) else null
@@ -316,7 +317,7 @@ Rules:
             v.setPadding(pad, (12 * dm.density).toInt(), pad, (14 * dm.density).toInt())
             v.setTextColor(Color.parseColor("#FFF1F5F9"))
             v.textSize = 15f
-            v.maxLines = 7
+            v.maxLines = 4
             v.textDirection = View.TEXT_DIRECTION_FIRST_STRONG
             v.background = GradientDrawable(
                 GradientDrawable.Orientation.TOP_BOTTOM,
@@ -333,8 +334,8 @@ Rules:
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE,
                 PixelFormat.TRANSLUCENT
             )
-            lp.gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
-            lp.y = (72 * dm.density).toInt()
+            lp.gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
+            lp.y = (52 * dm.density).toInt()
             lp.alpha = 0.8f
             windowManager.addView(v, lp)
             bubbleView = v
@@ -353,7 +354,7 @@ Rules:
         }
         view.animate().alpha(1f).translationY(0f).setDuration(180L).start()
         mainHandler.removeCallbacks(hideBubble)
-        mainHandler.postDelayed(hideBubble, 7000L)
+        mainHandler.postDelayed(hideBubble, 4500L)
     }
 
     private fun screenResult(ok: Boolean, note: String): org.json.JSONObject {
