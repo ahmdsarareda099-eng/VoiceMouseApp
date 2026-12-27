@@ -151,7 +151,7 @@ class MainActivity : AppCompatActivity() {
                 setColor(p.emerald)
             }
         }
-        top.addView(sndText(this, "SND", 26f, p.text, true).apply { letterSpacing = 0.12f })
+        top.addView(sndText(this, "\u0623\u062B\u064A\u0631", 26f, p.text, true).apply { letterSpacing = 0.12f })
         top.addView(dot, LinearLayout.LayoutParams(dp(10), dp(10)).apply { marginStart = dp(8) })
         top.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
         val gear = SndGearView(this, p.text).apply {
@@ -167,7 +167,7 @@ class MainActivity : AppCompatActivity() {
             gravity = Gravity.CENTER
         }
         val orb = SndOrbView(this, p).apply {
-            contentDescription = "SND"
+            contentDescription = "\u0623\u062B\u064A\u0631"
             sndPress { if (SndStatus.state == 1 || SndStatus.state == 2) stopAll() else startSession() }
         }
         val size = minOf(dp(250), (resources.displayMetrics.heightPixels * 0.28f).toInt())
@@ -420,7 +420,8 @@ class MainActivity : AppCompatActivity() {
 
         card = card(list, "\u0645\u0641\u0627\u062A\u064A\u062D API")
         keyField(card, "api_key", "\u0627\u0644\u0645\u0641\u062A\u0627\u062D \u0627\u0644\u0623\u0633\u0627\u0633\u064A")
-        keyField(card, "api_key_2", "\u0627\u0644\u0645\u0641\u062A\u0627\u062D \u0627\u0644\u0627\u062D\u062A\u064A\u0627\u0637\u064A (\u0627\u062E\u062A\u064A\u0627\u0631\u064A)")
+        keyField(card, "api_key_2", "\u0627\u0644\u0645\u0641\u062A\u0627\u062D \u0627\u0644\u0627\u062D\u062A\u064A\u0627\u0637\u064A 1 (\u0627\u062E\u062A\u064A\u0627\u0631\u064A)")
+        keyField(card, "api_key_3", "\u0627\u0644\u0645\u0641\u062A\u0627\u062D \u0627\u0644\u0627\u062D\u062A\u064A\u0627\u0637\u064A 2 (\u0627\u062E\u062A\u064A\u0627\u0631\u064A)")
 
         card = card(list, "\u0627\u0644\u0635\u0648\u062A \u0648\u0627\u0644\u0645\u0642\u0627\u0637\u0639\u0629")
         label(card, "\u0648\u0636\u0639 \u0627\u0644\u0645\u0642\u0627\u0637\u0639\u0629")
@@ -464,11 +465,11 @@ class MainActivity : AppCompatActivity() {
         val photos = if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_IMAGES else Manifest.permission.READ_EXTERNAL_STORAGE
         permission(card, "\u0627\u0644\u0635\u0648\u0631", granted(photos)) { ask(photos) }
 
-        list.add(sndText(this, "Developed by Abu Sanad\n\u00A9 2026 Abu Sanad - All Rights Reserved.", 12f, p.muted).apply {
+        list.add(sndText(this, "\u062A\u0645 \u062A\u0637\u0648\u064A\u0631\u0647 \u0628\u0648\u0627\u0633\u0637\u0629 \u0627\u0628\u0648 \u0633\u0646\u062F", 12f, p.muted).apply {
             gravity = Gravity.CENTER
-            textDirection = View.TEXT_DIRECTION_LTR
+            textDirection = View.TEXT_DIRECTION_RTL
         }, -1, -2, 20)
-        list.add(sndText(this, "SND v2.2.0", 12f, p.muted).apply { gravity = Gravity.CENTER }, -1, -2, 4)
+        list.add(sndText(this, "\u0623\u062B\u064A\u0631 v2.3.0", 12f, p.muted).apply { gravity = Gravity.CENTER }, -1, -2, 4)
     }
 
     private fun save(key: String, value: String) {
@@ -519,7 +520,7 @@ class MainActivity : AppCompatActivity() {
         val field = EditText(this).apply {
             setText(prefs.getString(key, ""))
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
-            textDirection = View.TEXT_DIRECTION_LTR
+            textDirection = View.TEXT_DIRECTION_RTL
             setTextColor(p.text)
             textSize = 14f
             background = SndGlass(p, dp(20).toFloat())

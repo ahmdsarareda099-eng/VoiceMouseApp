@@ -152,7 +152,7 @@ class MouseOverlayService : Service() {
                         }
                     }
                     panel.addView(TextView(this@MouseOverlayService).apply {
-                        text = "SND \u2022 \u0647\u0644 \u0623\u0646\u0641\u0651\u0630\u061F\n$what"
+                        text = "\u0623\u062B\u064A\u0631 \u2022 \u0647\u0644 \u0623\u0646\u0641\u0651\u0630\u061F\n$what"
                         textSize = 15f
                         setTextColor(Color.WHITE)
                     })
@@ -379,7 +379,7 @@ Rules:
         if (max > 0 && liveSteps > max) {
             return org.json.JSONObject().put("ok", false).put("note", "step limit reached: stop and tell the user")
         }
-        showStatus("SND: $name", 1800L)
+        showStatus("\u0623\u062B\u064A\u0631: $name", 1800L)
 
         val real = android.util.DisplayMetrics().also { windowManager.defaultDisplay.getRealMetrics(it) }
         fun px(k: String) = args.optDouble(k, 0.0).toFloat().coerceIn(0f, 1000f) / 1000f * real.widthPixels
@@ -631,7 +631,7 @@ Rules:
             scheduleWakeRestart(600L)
         } else {
             setMicState(STATE_IDLE)
-            showStatus("SND v2.1.0 Ready", 2200L)
+            showStatus("\u0623\u062B\u064A\u0631 v2.3.0", 2200L)
         }
     }
 
@@ -1164,7 +1164,7 @@ Rules:
                 prevScreenHash = curHash
                 val shotB64 = a11y.captureScreenBase64(maxWidth = 768, quality = 60)
                 val action = AiAgentClient.decideAction(
-                        apiKey = listOf(apiKey, getSharedPreferences("voicemouse_prefs", MODE_PRIVATE).getString("api_key_2", "").orEmpty()).filter { it.isNotBlank() }.joinToString(","),
+                        apiKey = listOf(apiKey, getSharedPreferences("voicemouse_prefs", MODE_PRIVATE).getString("api_key_2", "").orEmpty(), getSharedPreferences("voicemouse_prefs", MODE_PRIVATE).getString("api_key_3", "").orEmpty()).filter { it.isNotBlank() }.joinToString(","),
                         command = activeCommand,
                         screenWidth = android.util.DisplayMetrics().also { windowManager.defaultDisplay.getRealMetrics(it) }.widthPixels,
                         screenHeight = android.util.DisplayMetrics().also { windowManager.defaultDisplay.getRealMetrics(it) }.heightPixels,
