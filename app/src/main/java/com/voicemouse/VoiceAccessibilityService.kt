@@ -69,6 +69,16 @@ class VoiceAccessibilityService : AccessibilityService() {
         return if (i < 0) null else nodeTarget(i)
     }
 
+    fun hasPasswordField(): Boolean {
+        fun scan(n: AccessibilityNodeInfo?, depth: Int): Boolean {
+            if (n == null || depth > 40) return false
+            if (n.isPassword && n.isVisibleToUser) return true
+            for (i in 0 until n.childCount) if (scan(n.getChild(i), depth + 1)) return true
+            return false
+        }
+        return scan(rootInActiveWindow, 0)
+    }
+
     fun pasteFocused(): Boolean =
         findFocus(AccessibilityNodeInfo.FOCUS_INPUT)?.performAction(AccessibilityNodeInfo.ACTION_PASTE) ?: false
 
