@@ -37,6 +37,7 @@ class VoiceAccessibilityService : AccessibilityService() {
     }
 
     override fun onDestroy() {
+        SndFx.release(this)
         if (instance === this) {
             instance = null
         }
@@ -199,6 +200,7 @@ class VoiceAccessibilityService : AccessibilityService() {
     }
 
     fun performTap(x: Float, y: Float, onComplete: ((Boolean) -> Unit)? = null) {
+        SndFx.ripple(this, x, y)
         val path = Path().apply { moveTo(x, y) }
         val stroke = GestureDescription.StrokeDescription(path, 0, 70)
         val gesture = GestureDescription.Builder().addStroke(stroke).build()
@@ -329,6 +331,7 @@ class VoiceAccessibilityService : AccessibilityService() {
 
 
     fun performLongPress(x: Float, y: Float, durationMs: Long = 750L, onComplete: ((Boolean) -> Unit)? = null) {
+        SndFx.ripple(this, x, y)
         val path = Path().apply { moveTo(x, y) }
         val stroke = GestureDescription.StrokeDescription(path, 0L, durationMs)
         val gesture = GestureDescription.Builder().addStroke(stroke).build()

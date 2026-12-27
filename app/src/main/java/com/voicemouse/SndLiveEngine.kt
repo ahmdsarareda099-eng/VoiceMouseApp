@@ -352,6 +352,7 @@ class SndLiveEngine(
                 while (micOn && !stopped) {
                     val n = rec.read(buf, 0, buf.size)
                     if (n < 0) break
+                    if (n > 0) SndLevel.update(buf, n)
                     val ws = socket
                     if (n > 0 && ready && ws != null && ws.queueSize() < 500000L) {
                         val data = Base64.encodeToString(buf, 0, n, Base64.NO_WRAP)
@@ -362,6 +363,7 @@ class SndLiveEngine(
             } finally {
                 try { rec?.stop() } catch (_: Exception) {}
                 rec?.release()
+                SndLevel.set(0f)
                 echo?.release()
                 noise?.release()
                 main.post { if (!stopped && micOn) { micOn = false; host.bubble("\u200F" + "\u062A\u0639\u0630\u0631 \u0641\u062A\u062D \u0627\u0644\u0645\u064A\u0643\u0631\u0648\u0641\u0648\u0646") } }

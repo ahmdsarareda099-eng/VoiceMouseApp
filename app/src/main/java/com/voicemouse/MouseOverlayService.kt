@@ -69,10 +69,10 @@ class MouseOverlayService : Service() {
     }
 
     private lateinit var windowManager: WindowManager
-    private lateinit var cursorView: CursorView
+    private lateinit var cursorView: SndCursorView
     private lateinit var cursorParams: WindowManager.LayoutParams
 
-    private lateinit var micView: FloatingMicView
+    private lateinit var micView: SndMicView
     private lateinit var micParams: WindowManager.LayoutParams
 
     private lateinit var statusView: TextView
@@ -113,7 +113,9 @@ class MouseOverlayService : Service() {
     private var live: SndLiveEngine? = null
     private var restFallbackUntil = 0L
     private var bubbleView: TextView? = null
-    private val hideBubble = Runnable { bubbleView?.visibility = View.GONE }
+    private val hideBubble = Runnable {
+        bubbleView?.let { v -> v.animate().alpha(0f).setDuration(220L).withEndAction { v.visibility = View.GONE }.start() }
+    }
     private var liveSteps = 0
     private var sndCopyX = -1f
     private var sndCopyY = -1f
@@ -220,17 +222,20 @@ Rules:
     private fun showBubble(text: String) {
         val dm = resources.displayMetrics
         val view = bubbleView ?: TextView(this).also { v ->
-            val pad = (16 * dm.density).toInt()
-            v.setPadding(pad, pad, pad, pad)
-            v.setTextColor(Color.parseColor("#FF1B2430"))
+            val pad = (18 * dm.density).toInt()
+            v.setPadding(pad, (12 * dm.density).toInt(), pad, (14 * dm.density).toInt())
+            v.setTextColor(Color.parseColor("#FFF1F5F9"))
             v.textSize = 15f
-            v.maxLines = 6
+            v.maxLines = 7
             v.textDirection = View.TEXT_DIRECTION_FIRST_STRONG
-            v.background = GradientDrawable().apply {
-                cornerRadius = 22f * dm.density
-                setColor(Color.parseColor("#F5F4F9FF"))
-                setStroke((1 * dm.density).toInt(), Color.parseColor("#FFB9D7F5"))
+            v.background = GradientDrawable(
+                GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(Color.parseColor("#FF1C2638"), Color.parseColor("#FF0C121E"))
+            ).apply {
+                cornerRadius = 26f * dm.density
+                setStroke((1 * dm.density).toInt(), Color.parseColor("#6622D3EE"))
             }
+            v.visibility = View.GONE
             val lp = WindowManager.LayoutParams(
                 (dm.widthPixels * 0.9f).toInt(),
                 WindowManager.LayoutParams.WRAP_CONTENT,
@@ -244,9 +249,19 @@ Rules:
             windowManager.addView(v, lp)
             bubbleView = v
         }
-        // keep the newest part of a long transcript
-        view.text = if (text.length > 220) "..." + text.takeLast(220) else text
-        view.visibility = View.VISIBLE
+        val body = if (text.length > 220) "..." + text.takeLast(220) else text
+        val label = android.text.SpannableString("\u25CF SND\n" + body)
+        label.setSpan(android.text.style.ForegroundColorSpan(Color.parseColor("#FF22D3EE")), 0, 5,
+            android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        label.setSpan(android.text.style.RelativeSizeSpan(0.8f), 0, 5, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        view.text = label
+        view.animate().cancel()
+        if (view.visibility != View.VISIBLE) {
+            view.alpha = 0f
+            view.translationY = 24f * dm.density
+            view.visibility = View.VISIBLE
+        }
+        view.animate().alpha(1f).translationY(0f).setDuration(180L).start()
         mainHandler.removeCallbacks(hideBubble)
         mainHandler.postDelayed(hideBubble, 7000L)
     }
@@ -447,7 +462,7 @@ Rules:
 
         windowManager = getSystemService(Context.WINDOW_SERVICE) as WindowManager
 
-        cursorView = CursorView(this)
+        cursorView = SndCursorView(this)
         cursorParams = WindowManager.LayoutParams(
             72,
             72,
@@ -494,7 +509,7 @@ Rules:
         windowManager.addView(statusView, statusParams)
 
         val micSize = (58 * dm.density).toInt()
-        micView = FloatingMicView(this)
+        micView = SndMicView(this)
         micParams = WindowManager.LayoutParams(
             micSize,
             micSize,
@@ -1321,6 +1336,7 @@ Rules:
                     val f = anim.animatedValue as Float
                     currentX = startX + (targetX - startX) * f
                     currentY = startY + (targetY - startY) * f
+                    SndFx.trail(currentX, currentY)
                     cursorParams.x = (currentX - 4f).toInt()
                     cursorParams.y = (currentY - 4f).toInt()
                     if (cursorView.isAttachedToWindow) {
@@ -1361,83 +1377,5 @@ Rules:
         }
         getSharedPreferences("voicemouse_prefs", MODE_PRIVATE).edit().putBoolean("service_running", false).apply()
         super.onDestroy()
-    }
-
-    private class CursorView(context: Context) : View(context) {
-        private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.WHITE
-            style = Paint.Style.FILL
-        }
-        private val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.BLACK
-            style = Paint.Style.STROKE
-            strokeWidth = 4f
-            strokeJoin = Paint.Join.ROUND
-        }
-        private val pointerPath = Path().apply {
-            moveTo(4f, 4f)
-            lineTo(4f, 54f)
-            lineTo(18f, 42f)
-            lineTo(28f, 62f)
-            lineTo(36f, 58f)
-            lineTo(26f, 38f)
-            lineTo(44f, 38f)
-            close()
-        }
-
-        override fun onDraw(canvas: Canvas) {
-            canvas.drawPath(pointerPath, fillPaint)
-            canvas.drawPath(pointerPath, strokePaint)
-        }
-    }
-
-    private class FloatingMicView(context: Context) : View(context) {
-        var state: Int = STATE_IDLE
-
-        private val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            style = Paint.Style.FILL
-        }
-        private val ringPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.WHITE
-            style = Paint.Style.STROKE
-            strokeWidth = 4f
-        }
-        private val micPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.WHITE
-            style = Paint.Style.FILL
-        }
-        private val micStroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.WHITE
-            style = Paint.Style.STROKE
-            strokeWidth = 5f
-            strokeCap = Paint.Cap.ROUND
-        }
-
-        override fun onDraw(canvas: Canvas) {
-            val w = width.toFloat()
-            val h = height.toFloat()
-            val cx = w / 2f
-            val cy = h / 2f
-            val r = (minOf(w, h) / 2f) - 4f
-
-            bgPaint.color = when (state) {
-                STATE_LISTENING -> Color.parseColor("#D93025")
-                STATE_RUNNING -> Color.parseColor("#F9AB00")
-                STATE_WAKE_STANDBY -> Color.parseColor("#188038")
-                else -> Color.parseColor("#3186FF")
-            }
-            canvas.drawCircle(cx, cy, r, bgPaint)
-            canvas.drawCircle(cx, cy, r, ringPaint)
-
-            val capsuleW = r * 0.34f
-            val capsuleH = r * 0.56f
-            val body = RectF(cx - capsuleW / 2f, cy - capsuleH * 0.65f, cx + capsuleW / 2f, cy + capsuleH * 0.35f)
-            canvas.drawRoundRect(body, capsuleW / 2f, capsuleW / 2f, micPaint)
-
-            val arcR = r * 0.34f
-            val arcRect = RectF(cx - arcR, cy - arcR * 0.45f, cx + arcR, cy + arcR * 1.1f)
-            canvas.drawArc(arcRect, 0f, 180f, false, micStroke)
-            canvas.drawLine(cx, cy + arcR * 1.1f, cx, cy + r * 0.55f, micStroke)
-        }
     }
 }
