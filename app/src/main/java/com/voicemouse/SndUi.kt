@@ -35,16 +35,16 @@ fun rgb(hex: String) = Color.parseColor(hex)
 fun fade(color: Int, alpha: Int) = (color and 0x00FFFFFF) or (alpha.coerceIn(0, 255) shl 24)
 
 class SndPalette(val frost: Boolean) {
-    val bg = rgb(if (frost) "#EEF4FB" else "#060A12")
-    val card = rgb(if (frost) "#D9FFFFFF" else "#B8141B29")
+    val bg = rgb(if (frost) "#EEF4FB" else "#070912")
+    val card = rgb(if (frost) "#D9FFFFFF" else "#CC111626")
     val solid = rgb(if (frost) "#FFFFFF" else "#141B29")
     val edge = rgb(if (frost) "#FFFFFFFF" else "#18FFFFFF")
     val line = rgb(if (frost) "#1A0F172A" else "#0FFFFFFF")
     val text = rgb(if (frost) "#0F172A" else "#F1F5F9")
     val muted = rgb(if (frost) "#526077" else "#94A3B8")
     val cyan = rgb(if (frost) "#0891B2" else "#22D3EE")
-    val emerald = rgb(if (frost) "#059669" else "#10B981")
-    val indigo = rgb("#6366F1")
+    val emerald = rgb(if (frost) "#2563EB" else "#3B82F6")
+    val indigo = rgb("#8B5CF6")
     val coral = rgb("#F43F5E")
 }
 
@@ -111,78 +111,80 @@ class SndAurora(private val p: SndPalette) : Drawable() {
 /** Liquid glass orb. Follows the display refresh rate while visible. */
 class SndOrbView(context: Context, private val p: SndPalette) : View(context) {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.DITHER_FLAG)
-    private val clip = Path()
     private val box = RectF()
     private var level = 0f
 
     override fun onDraw(canvas: Canvas) {
         val state = SndStatus.state
-        val t = SystemClock.uptimeMillis() % 3600000L / 1000f
+        val t = (SystemClock.uptimeMillis() % 3600000L) / 1000f
         val target = if (state == 1) SndLevel.value else 0f
-        level += (target - level) * 0.15f
+        level += (target - level) * 0.18f
         val cx = width / 2f
         val cy = height / 2f
         val base = minOf(cx, cy)
-        val speed = if (state == 2) 2.4f else 1.1f
-        val r = base * (0.62f + 0.018f * sin(t * speed * 1.7f) + level * 0.08f)
+        val r = base * (0.50f + 0.015f * sin(t * 2.2f) + level * 0.06f)
 
+        // Soft ambient glow halo (no muddy circle)
         paint.style = Paint.Style.FILL
-        paint.shader = RadialGradient(cx, cy, base, intArrayOf(fade(p.cyan, 90 + (level * 100).toInt()), fade(p.cyan, 0)),
-            floatArrayOf(0.55f, 1f), Shader.TileMode.CLAMP)
-        canvas.drawCircle(cx, cy, base, paint)
-
-        if (state == 1) {
-            paint.shader = null
-            paint.style = Paint.Style.STROKE
-            paint.strokeWidth = context.dp(2).toFloat()
-            for (i in 0..2) {
-                val phase = (t * 0.8f + i / 3f) % 1f
-                paint.color = fade(p.emerald, ((1f - phase) * (50 + level * 180)).toInt())
-                canvas.drawCircle(cx, cy, r + (base - r) * phase, paint)
-            }
-            paint.style = Paint.Style.FILL
-        }
-
-        canvas.save()
-        clip.reset()
-        clip.addCircle(cx, cy, r, Path.Direction.CW)
-        canvas.clipPath(clip)
-        paint.color = Color.BLACK
-        paint.shader = LinearGradient(cx - r, cy - r, cx + r, cy + r, p.cyan, p.emerald, Shader.TileMode.CLAMP)
-        canvas.drawCircle(cx, cy, r, paint)
-        val blobs = intArrayOf(p.indigo, p.emerald, p.cyan)
-        for (i in blobs.indices) {
-            val a = t * speed * (0.6f + i * 0.25f) + i * 2.1f
-            val x = cx + r * 0.55f * sin(a)
-            val y = cy + r * 0.55f * sin(a * 0.8f + 1.6f + i)
-            val br = r * (0.95f + level * 0.5f)
-            paint.shader = RadialGradient(x, y, br, fade(blobs[i], 220), fade(blobs[i], 0), Shader.TileMode.CLAMP)
-            canvas.drawCircle(x, y, br, paint)
-        }
-        paint.shader = RadialGradient(cx, cy, r, intArrayOf(0, fade(Color.BLACK, 90)), floatArrayOf(0.65f, 1f), Shader.TileMode.CLAMP)
-        canvas.drawCircle(cx, cy, r, paint)
-        canvas.restore()
-
-        // glass reflection
-        box.set(cx - r * 0.62f, cy - r * 0.90f, cx + r * 0.62f, cy - r * 0.18f)
-        paint.shader = LinearGradient(0f, box.top, 0f, box.bottom, fade(Color.WHITE, 150), fade(Color.WHITE, 0), Shader.TileMode.CLAMP)
-        canvas.drawOval(box, paint)
+        paint.shader = RadialGradient(
+            cx, cy, base * 0.98f,
+            intArrayOf(fade(p.cyan, 85 + (level * 90).toInt()), fade(p.indigo, 45), 0),
+            floatArrayOf(0.25f, 0.62f, 1f), Shader.TileMode.CLAMP
+        )
+        canvas.drawCircle(cx, cy, base * 0.98f, paint)
         paint.shader = null
-        paint.style = Paint.Style.STROKE
-        paint.strokeWidth = context.dp(1).toFloat()
-        paint.color = fade(Color.WHITE, 90)
-        canvas.drawCircle(cx, cy, r, paint)
 
+        // Subtle outer expanding pulse rings
+        paint.style = Paint.Style.STROKE
+        paint.strokeWidth = context.dp(1).toFloat() * 1.5f
+        for (i in 0..2) {
+            val spd = if (state == 2) 0.9f else if (state == 1) 0.7f else 0.35f
+            val ph = (t * spd + i / 3f) % 1f
+            paint.color = fade(if (i % 2 == 0) p.cyan else p.indigo, ((1f - ph) * (if (state == 0) 65 else 150)).toInt())
+            canvas.drawCircle(cx, cy, r + (base * 0.92f - r) * ph, paint)
+        }
+
+        // Sleek dark glass inner disc with gradient rim
+        paint.style = Paint.Style.FILL
+        paint.shader = LinearGradient(cx - r, cy - r, cx + r, cy + r, rgb("#1D4ED8"), rgb("#7C3AED"), Shader.TileMode.CLAMP)
+        canvas.drawCircle(cx, cy, r, paint)
+        paint.shader = RadialGradient(cx, cy - r * 0.35f, r * 1.1f, fade(Color.WHITE, 48), 0, Shader.TileMode.CLAMP)
+        canvas.drawCircle(cx, cy, r, paint)
+        paint.shader = null
+
+        paint.style = Paint.Style.STROKE
+        paint.strokeWidth = context.dp(2).toFloat()
+        paint.shader = LinearGradient(cx - r, cy - r, cx + r, cy + r, fade(Color.WHITE, 140), fade(p.cyan, 60), Shader.TileMode.CLAMP)
+        canvas.drawCircle(cx, cy, r, paint)
+        paint.shader = null
+
+        // Spinning thin arc when executing
         if (state == 2) {
-            val ring = r + context.dp(12)
+            val ring = r + context.dp(10)
             box.set(cx - ring, cy - ring, cx + ring, cy + ring)
             paint.strokeWidth = context.dp(3).toFloat()
             paint.strokeCap = Paint.Cap.ROUND
-            val angle = t * 260f % 360f
             paint.color = p.cyan
-            canvas.drawArc(box, angle, 110f, false, paint)
-            paint.color = p.emerald
-            canvas.drawArc(box, angle + 180f, 50f, false, paint)
+            val ang = (t * 280f) % 360f
+            canvas.drawArc(box, ang, 100f, false, paint)
+            paint.color = p.indigo
+            canvas.drawArc(box, ang + 180f, 55f, false, paint)
+        }
+
+        // Crisp minimal 3-bar soundwave matching the new SND icon
+        paint.style = Paint.Style.FILL
+        paint.color = Color.WHITE
+        val barW = r * 0.16f
+        val gap = r * 0.27f
+        val baseH = floatArrayOf(0.42f, 0.78f, 0.42f)
+        for (i in 0..2) {
+            val wave = if (state == 1) 0.55f + level * 0.9f + 0.25f * sin(t * 9f + i * 1.3f)
+                       else if (state == 2) 0.8f + 0.22f * sin(t * 6f + i * 1.4f)
+                       else 0.9f + 0.1f * sin(t * 2.4f + i * 1.1f)
+            val h = r * baseH[i] * wave.coerceIn(0.3f, 1.15f)
+            val bx = cx + (i - 1) * gap
+            box.set(bx - barW / 2f, cy - h / 2f, bx + barW / 2f, cy + h / 2f)
+            canvas.drawRoundRect(box, barW / 2f, barW / 2f, paint)
         }
         postInvalidateOnAnimation()
     }

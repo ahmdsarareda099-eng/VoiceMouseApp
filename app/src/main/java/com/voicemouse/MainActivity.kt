@@ -164,7 +164,7 @@ class MainActivity : AppCompatActivity() {
 
         val center = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER_HORIZONTAL
+            gravity = Gravity.CENTER
         }
         val orb = SndOrbView(this, p).apply {
             contentDescription = "SND"
@@ -239,7 +239,7 @@ class MainActivity : AppCompatActivity() {
             setOnEditorActionListener { v, _, _ -> runCommand(v.text.toString()); true }
         }
         bar.addView(input, LinearLayout.LayoutParams(0, -2, 1f))
-        bar.addView(pill("\u2191", 18f, intArrayOf(p.cyan, p.emerald)) { runCommand(input?.text?.toString().orEmpty()) },
+        bar.addView(pill("\u2191", 18f, intArrayOf(rgb("#2563EB"), rgb("#06B6D4"))) { runCommand(input?.text?.toString().orEmpty()) },
             LinearLayout.LayoutParams(dp(46), dp(46)))
         root.add(bar, -1, -2, 8)
     }
@@ -265,7 +265,7 @@ class MainActivity : AppCompatActivity() {
         mainButton?.text = if (active) "\u0625\u064A\u0642\u0627\u0641 \u0627\u0644\u062C\u0644\u0633\u0629" else "\u0627\u0628\u062F\u0623 \u0627\u0644\u062C\u0644\u0633\u0629"
         mainButton?.setTextColor(android.graphics.Color.WHITE)
         mainButton?.background = SndGlass(p, dp(28).toFloat(),
-            if (active) intArrayOf(rgb("#FB7185"), p.coral) else intArrayOf(rgb("#0891B2"), rgb("#059669")))
+            if (active) intArrayOf(rgb("#FB7185"), p.coral) else intArrayOf(rgb("#2563EB"), rgb("#06B6D4"), rgb("#7C3AED")))
         hideLink?.visibility = if (running && !active) View.VISIBLE else View.INVISIBLE
     }
 
@@ -468,7 +468,7 @@ class MainActivity : AppCompatActivity() {
             gravity = Gravity.CENTER
             textDirection = View.TEXT_DIRECTION_LTR
         }, -1, -2, 20)
-        list.add(sndText(this, "SND v2.1.1", 12f, p.muted).apply { gravity = Gravity.CENTER }, -1, -2, 4)
+        list.add(sndText(this, "SND v2.2.0", 12f, p.muted).apply { gravity = Gravity.CENTER }, -1, -2, 4)
     }
 
     private fun save(key: String, value: String) {

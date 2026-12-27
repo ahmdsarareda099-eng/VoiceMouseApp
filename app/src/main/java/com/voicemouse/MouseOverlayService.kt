@@ -312,49 +312,48 @@ Rules:
 
     private fun showBubble(text: String) {
         val dm = resources.displayMetrics
+        val d = dm.density
         val view = bubbleView ?: TextView(this).also { v ->
-            val pad = (18 * dm.density).toInt()
-            v.setPadding(pad, (12 * dm.density).toInt(), pad, (14 * dm.density).toInt())
-            v.setTextColor(Color.parseColor("#FFF1F5F9"))
-            v.textSize = 15f
-            v.maxLines = 4
+            v.setPadding((14 * d).toInt(), (7 * d).toInt(), (14 * d).toInt(), (7 * d).toInt())
+            v.setTextColor(Color.parseColor("#FFF8FAFC"))
+            v.textSize = 13f
+            v.maxLines = 2
+            v.ellipsize = android.text.TextUtils.TruncateAt.END
+            v.maxWidth = (dm.widthPixels * 0.84f).toInt()
             v.textDirection = View.TEXT_DIRECTION_FIRST_STRONG
-            v.background = GradientDrawable(
-                GradientDrawable.Orientation.TOP_BOTTOM,
-                intArrayOf(Color.parseColor("#FF1C2638"), Color.parseColor("#FF0C121E"))
-            ).apply {
-                cornerRadius = 26f * dm.density
-                setStroke((1 * dm.density).toInt(), Color.parseColor("#6622D3EE"))
+            v.background = GradientDrawable().apply {
+                setColor(Color.parseColor("#EB0F172A"))
+                cornerRadius = 99f * d
+                setStroke((1 * d).toInt(), Color.parseColor("#7322D3EE"))
             }
             v.visibility = View.GONE
             val lp = WindowManager.LayoutParams(
-                (dm.widthPixels * 0.9f).toInt(),
+                WindowManager.LayoutParams.WRAP_CONTENT,
                 WindowManager.LayoutParams.WRAP_CONTENT,
                 WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE,
                 PixelFormat.TRANSLUCENT
             )
             lp.gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
-            lp.y = (52 * dm.density).toInt()
-            lp.alpha = 0.8f
+            lp.y = (38 * d).toInt()
             windowManager.addView(v, lp)
             bubbleView = v
         }
-        val body = if (text.length > 220) "..." + text.takeLast(220) else text
-        val label = android.text.SpannableString("\u25CF SND\n" + body)
-        label.setSpan(android.text.style.ForegroundColorSpan(Color.parseColor("#FF22D3EE")), 0, 5,
+        val clean = text.replace("\n", " ").trim()
+        val body = if (clean.length > 90) clean.take(90) + "..." else clean
+        val label = android.text.SpannableString("\u25CF " + body)
+        label.setSpan(android.text.style.ForegroundColorSpan(Color.parseColor("#FF22D3EE")), 0, 1,
             android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-        label.setSpan(android.text.style.RelativeSizeSpan(0.8f), 0, 5, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         view.text = label
         view.animate().cancel()
         if (view.visibility != View.VISIBLE) {
             view.alpha = 0f
-            view.translationY = 24f * dm.density
+            view.translationY = -14f * d
             view.visibility = View.VISIBLE
         }
-        view.animate().alpha(1f).translationY(0f).setDuration(180L).start()
+        view.animate().alpha(1f).translationY(0f).setDuration(160L).start()
         mainHandler.removeCallbacks(hideBubble)
-        mainHandler.postDelayed(hideBubble, 4500L)
+        mainHandler.postDelayed(hideBubble, 3200L)
     }
 
     private fun screenResult(ok: Boolean, note: String): org.json.JSONObject {
